@@ -459,7 +459,7 @@ function host(){
  function save(){
   if(dead)return; // anders zet een wegvallende telefoon de oude kamer weer terug
   const busy=!['lobby','end'].includes(phase);
-  const data={v:4,at:Date.now(),code,opt,owner,banned:[...banned],used:[...used],custom,busy,
+  const data={v:4,goal0,at:Date.now(),code,opt,owner,banned:[...banned],used:[...used],custom,busy,
    round:['load','wheel','guess','judge'].includes(phase)?round-1:round,
    players:all().map(({c,seen,...p})=>({...p,tick:p.need&&R?R.cat:-1}))};
   try{localStorage.setItem('bzh-room-state',JSON.stringify(data))}catch(e){data.custom=null;data.used=[];store('bzh-room-state',JSON.stringify(data))}
@@ -467,7 +467,7 @@ function host(){
  function restore(){
   let d;try{d=JSON.parse(store('bzh-room-state'))}catch(e){}
   if(!d||!d.code||Date.now()-d.at>432e5)return;
-  code=d.code;custom=d.custom||null;if(!d.v)delete d.opt.auto;if(!(d.v>=3)){delete d.opt.clip;delete d.opt.jokers}delete d.opt.time;if(!(d.v>=4))delete d.opt.auto;Object.assign(opt,d.opt);d.banned.forEach(x=>banned.add(x));d.used.forEach(x=>used.add(x));
+  code=d.code;custom=d.custom||null;if(!d.v)delete d.opt.auto;if(!(d.v>=3)){delete d.opt.clip;delete d.opt.jokers}delete d.opt.time;goal0=d.goal0??null;if(!(d.v>=4))delete d.opt.auto;Object.assign(opt,d.opt);d.banned.forEach(x=>banned.add(x));d.used.forEach(x=>used.add(x));
   d.players.forEach(({tick,...p})=>{const i=p.card.findIndex(q=>!q.x&&q.c===tick);if(i>=0)p.card[i].x=true;p.need=false;P.set(p.id,p)});
   if(d.busy&&P.size){round=Math.max(0,d.round);phase='pause'}else all().forEach(fresh);
  }
@@ -606,10 +606,15 @@ function host(){
   const pair=duelists();if(opt.mode=='duel'){opt.duelA=pair[0].id;opt.duelB=pair[1].id}
   next();
  }
+ // Bij 1 of 2 rijen kiest de host na een bingo: doorspelen of stoppen
+ let goal0=null;
+ const choosing=()=>phase=='reveal'&&opt.mode=='bingo'&&opt.goal>0&&all().some(won);
  function next(){
+  if(choosing())return;
   clear('auto','count','answer','clip','finish');nextAt=countEnds=ends=0;overlay='';
   if(phase=='reveal'){
    all().forEach(p=>{if(p.need){const i=p.card.findIndex(q=>!q.x&&q.c===R.cat);if(i>=0)p.card[i].x=true;p.need=false}});
+   if(choosing()){const p=all().find(won);overlay=`<h1>BINGO!</h1><h2>${p.ava} ${esc(p.name)}</h2>`;sfx.win();later('overlay',6000,()=>{overlay='';draw()});return update()}
    if(R.last||all().some(p=>won(p)))return finish();
   }
   round++;bonus=null;
@@ -771,12 +776,12 @@ function host(){
   q.x=true;p.need=false;
   if(won(p)){
    p.score+=500;R.last=true;clear('auto');nextAt=0;overlay=`<h1>BINGO!</h1><h2>${p.ava} ${esc(p.name)}</h2>`;sfx.win();confetti(220);
-   later('finish',6000,finish);
+   if(opt.goal)later('overlay',6000,()=>{overlay='';draw()});else later('finish',6000,finish);
   }else if(lines(p.card)>p.lines){flash=`🎉 ${p.name} heeft ${lines(p.card)==1?'een rij':lines(p.card)+' rijen'}!`;sfx.reveal();confetti(60)}
   p.lines=lines(p.card);update();
  }
  function finish(){clear('auto','finish','answer','count');overlay='';nextAt=0;phase='end';stop();sfx.win();update()}
- function lobby(){job++;clear('auto','finish','answer','count','clip');stop();phase='lobby';R=null;round=0;overlay='';flash='';notice='';nextAt=countEnds=ends=0;all().forEach(fresh);update()}
+ function lobby(){job++;clear('auto','finish','answer','count','clip','overlay');if(goal0!==null){opt.goal=goal0;goal0=null}stop();phase='lobby';R=null;round=0;overlay='';flash='';notice='';nextAt=countEnds=ends=0;all().forEach(fresh);update()}
  function kick(id){
   const p=P.get(id);if(!p)return;banned.add(id);P.delete(id);send(p.c,{t:'kick'});setTimeout(()=>p.c&&p.c.close(),300);
   if(R)R.who=R.who.filter(x=>x!==id);countdown();update();
@@ -795,6 +800,13 @@ function host(){
  function command(d){
   const c=d.cmd;
   if(c=='start'&&phase=='lobby')start();
+  if(c=='goon'&&choosing()){
+   if(goal0===null)goal0=opt.goal;
+   opt.goal=opt.goal==1?2:0;overlay='';R.last=false;
+   flash=opt.goal?'Nu spelen we voor 2 rijen!':'Nu spelen we voor de volle kaart!';
+   update();
+  }
+  if(c=='stopgame'&&choosing())finish();
   if(c=='next'&&['reveal','fail','pause'].includes(phase))next();
   if(c=='skip'&&phase=='guess'){clear('answer','count','clip');countEnds=ends=0;load()}
   if(c=='show')reveal();
@@ -828,7 +840,7 @@ function host(){
  }
  const sets=()=>[...Object.entries(SETS).map(([k,v])=>[k,`${v[0]} (${v[1].length})`]),...(custom?[['eigen',`💚 ${custom.name} (${custom.list.length})`]]:[])];
  function control(){
-  return{opt,blocked,missing:missing().map(p=>p.ava+' '+p.name),sp:{on:!!sp.rt,dev:sp.dev||'',devName:sp.devName||'',list:spList,msg:spMsg},pinned:owner===boss().id,sets:sets(),notice,players:all().map(p=>({id:p.id,name:p.name,ava:p.ava,team:p.team,on:online(p)})),
+  return{opt,blocked,choose:choosing(),missing:missing().map(p=>p.ava+' '+p.name),sp:{on:!!sp.rt,dev:sp.dev||'',devName:sp.devName||'',list:spList,msg:spMsg},pinned:owner===boss().id,sets:sets(),notice,players:all().map(p=>({id:p.id,name:p.name,ava:p.ava,team:p.team,on:online(p)})),
    judge:phase=='judge'||phase=='reveal'?all().filter(inRound).map(p=>({id:p.id,name:p.name,ava:p.ava,ok:p.ok,answer:say(p,p.ans)+(p.twice&&p.ans2!==null?' / '+say(p,p.ans2):'')})):null,
    song:phase=='judge'||phase=='reveal'?{a:song.a,t:song.t,y:song.y}:null};
  }
@@ -878,7 +890,7 @@ function host(){
   if(phase=='judge')return`${head()}<h1>🧐 De host kijkt na…</h1><h2>${esc(song.a)}: ${esc(song.t)} (${song.y})</h2>${all().filter(inRound).map(p=>`<div class="line"><span>${p.ava}</span><span class="name">${esc(p.name)}</span><span>${esc(p.said||'')}</span><span>${p.ok?'✅':'❌'}</span></div>`).join('')}`;
   if(phase=='reveal')return`${head()}${flash?`<h2>${esc(flash)}</h2>`:''}<div class="two"><section>${song.art?`<img class="art" src="${esc(song.art)}" alt="Albumhoes">`:'<h1>💿</h1>'}<div class="year">${song.y}</div><h2>${esc(song.t)}</h2><h3>${esc(song.a)}</h3></section>
     <section>${board(p=>(p.said!=null?`<span class="chip">${esc(p.said)}</span>`:'')+detail(p)+(p.ok===true?`<span>✅ +${p.gain}${p.double?' ✌️':''}${p.lone?' 🦄':''}</span>`:p.ok===false?'<span>❌</span>':'')+(p.stolen?`<span>🥷 -${p.stolen}</span>`:''))}${teamBoard()}
-    <p class="muted">${missing().length?`⏳ Nog een vakje kiezen: ${names(missing())}<br>`:''}${nextAt?'Volgende ronde over <span id="auto"></span>':'De host gaat verder.'}</p></section></div>`;
+    <p class="muted">${missing().length?`⏳ Nog een vakje kiezen: ${names(missing())}<br>`:''}${choosing()?'🎉 De host kiest: doorgaan of stoppen.':nextAt?'Volgende ronde over <span id="auto"></span>':'De host gaat verder.'}</p></section></div>`;
   // einde
   const list=ranked(),teams=opt.teams?teamList().sort((a,b)=>b.score-a.score):null,winners=list.filter(won);
   if(opt.mode=='tijd')list.sort((a,b)=>b.tl.length-a.tl.length||b.score-a.score);
@@ -1046,7 +1058,7 @@ function player(){
   if(c.judge&&s.phase=='reveal')h+=`<h3>Klopt er iets niet? Tik om aan te passen</h3>${rows()}`;
   if(s.phase=='guess')h+=c.missing.length?`<p>⏳ Nog invullen: ${c.missing.map(esc).join(' · ')}</p>`:'<p class="badge hot">✅ Iedereen heeft ingevuld!</p>';
   if(s.phase=='reveal'&&c.missing.length)h+=`<p class="badge hot">⏳ Nog een vakje kiezen: ${c.missing.map(esc).join(' · ')}</p>`;
-  if(s.phase=='reveal')h+=btn('next',s.last?'🏆 Naar de uitslag':'▶ Volgende ronde','pink big')+btn('again','🔁 Nog eens horen','alt');
+  if(s.phase=='reveal')h+=(c.choose?`<h2>🎉 Bingo! Wat nu?</h2>${btn('goon',o.goal==1?'▶ Doorgaan voor 2 rijen':'▶ Doorgaan voor de volle kaart','pink big')}${btn('stopgame','🏆 Stoppen en uitslag tonen','alt')}`:btn('next',s.last?'🏆 Naar de uitslag':'▶ Volgende ronde','pink big'))+btn('again','🔁 Nog eens horen','alt');
   if(s.phase=='fail')h+=btn('next','Opnieuw proberen','pink');
   if(s.phase=='pause')h+=btn('next','▶ Verder spelen','pink big')+btn('lobby','Terug naar start','alt');
   if(s.phase=='end')h+=btn('rematch','🔁 Nog een potje','pink big')+btn('lobby','⚙️ Ander spel kiezen','alt');
