@@ -1,4 +1,4 @@
-<!doctype html><html lang="nl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Jaartal</title>
+<!doctype html><html lang="nl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Bas zijn Hitquiz</title>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;800&display=swap" rel="stylesheet">
 <style>
 *{box-sizing:border-box}body{margin:0;min-height:100vh;background:#231651;color:#fff8e7;font:500 18px "Bricolage Grotesque",sans-serif;text-align:center;padding:16px}
@@ -50,6 +50,10 @@ input:not([type=file]):not([type=checkbox]){background:#fff;color:#17102f}
 .time{display:inline-grid;place-items:center;width:2.4em;height:2.4em;border-radius:50%;border:5px solid #ffd23f;margin:8px}
 [data-m]{border-radius:14px}
 @media(prefers-reduced-motion:reduce){.eq i{animation:none}}
+.hosted #go,.hosted #show,.hosted #again,.hosted #done,.hosted #more,.hosted #yr+*,.hosted label:has(#yr),.hosted #yr~p{display:none}
+.hosted [data-j]{pointer-events:none;background:none;color:inherit;padding:0}
+.hosted .tip{display:none}
+.tools{margin-top:18px;opacity:.6;font-size:.6em}
 </style><body><main id="app"></main>
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
@@ -161,7 +165,7 @@ function parseCSV(text){
  return rows.map(x=>({t:(x[T]||'').split(' - ')[0],a:(x[A]||'').split(/[;,]/)[0],y:parseInt(x[D])})).filter(x=>x.t&&x.a&&x.y>1900);
 }
 
-const LOGO=`<h1 class="logo">Jaartal</h1><div class="eq" aria-hidden="true">${[18,28,22,14,25].map((v,i)=>`<i style="height:${v}px;background:${COL[i]};animation-delay:-${i*.23}s"></i>`).join('')}</div>`;
+const LOGO=`<h1 class="logo">Bas zijn Hitquiz</h1><div class="eq" aria-hidden="true">${[18,28,22,14,25].map((v,i)=>`<i style="height:${v}px;background:${COL[i]};animation-delay:-${i*.23}s"></i>`).join('')}</div>`;
 const room=new URLSearchParams(location.search).get('room');
 room?player():host();
 
@@ -304,19 +308,17 @@ function host(){
   let h=phase=='lobby'?LOGO:'';
   h+=msg?`<p>${esc(msg)}</p>`:'';
   if(phase=='lobby'){
-   h+=`<div class="lobby"><section class="card"><h2>Scan om mee te doen</h2><div id="qr"></div><p class="code">${code}</p><p>Wie als eerste scant, is de host.</p>${boss()?`<p>Host: ${boss().ava} ${esc(boss().name)}</p>`:''}<button class="${sound?'off':''}" id="sound">${sound?'Geluid staat aan ✔':'Zet eerst het geluid aan'}</button></section>
-   <section class="card"><div class="grid2">${select('mode','Spel',[['tijd','Muziektijdlijn'],['bingo','Bingo']])}${select('set','Muziek',[...Object.entries(SETS).map(([k,v])=>[k,v[0]]),...(custom?[['eigen',esc(custom.name)]]:[])])}${select('time','Speeltijd',[[0,'Geen limiet'],[20,'20 sec'],[30,'30 sec'],[45,'45 sec'],[60,'60 sec']])}${select('level','Niveau',Object.entries(LEVEL).map(([k,v])=>[k,v.name]))}</div>
-   <label class="check"><input type="checkbox" id="auto" ${opt.auto?'checked':''}> Automatisch nakijken (handig als de host meespeelt)</label>
-   <label class="upload">Eigen Spotify-playlist<small>Kies het CSV-bestand van exportify.net</small><input type="file" id="csv" accept=".csv"></label>
-   <button class="off" id="big">${opt.big?'Gewone tekst':'Grotere tekst'}</button><button class="off" id="full">Volledig scherm</button>
-   ${board()}${P.size?'<button id="go">Start het spel</button>':'<p>Wachten op spelers…</p>'}</section></div>`;
+   h+=`<div class="lobby"><section class="card"><h2>Scan om mee te doen</h2><div id="qr"></div><p class="code">${code}</p><p>Wie als eerste scant, is de host.</p>${boss()?`<p>Host: ${boss().ava} ${esc(boss().name)}</p>`:''}${sound?'':'<button id="sound">Zet eerst het geluid aan</button>'}</section>
+   <section class="card"><h2>Spelers${P.size?' ('+P.size+')':''}</h2>${P.size?board()+'<p>De host start het spel op de telefoon.</p>':'<p>Wachten op spelers…</p>'}</section></div>
+   <div class="tools"><button class="off" id="big">${opt.big?'Gewone tekst':'Grotere tekst'}</button><button class="off" id="full">Volledig scherm</button></div>`;
   }
   if(phase=='load')h+='<h1>Nummer zoeken…</h1>';
   if(phase=='fail')h+='<p>Geen muziek gevonden. Controleer het internet.</p><button id="go">Opnieuw proberen</button>';
   if(phase=='guess')h+=`<h1 style="color:${opt.mode=='bingo'?COL[cat]:'inherit'}">🎵 ${opt.mode=='bingo'?qs[cat].q:'Uit welk jaar?'}</h1>${opt.time?`<div class="time" id="time">${left()}</div>`:''}${blocked?'<p>De browser blokkeert het geluid. Druk op Speel.</p>':''}<button id="again">Speel</button><button id="show">Onthul</button><button class="off" id="go">Sla over</button>${board()}`;
-  if(phase=='judge')h+=`<h1>${esc(song.a)}: ${esc(song.t)}</h1><label>Jaar <input id="yr" type="number" value="${song.y}" style="width:6em"></label><p>Tik op een beoordeling om die te wijzigen.</p><div class="board">${L().map((p,i)=>line(p,i,`<span>${answer(p)}</span><button data-j="${esc(p.id)}">${p.ok?'✅ Goed':'❌ Fout'}</button>`)).join('')}</div><button id="done">Bevestig</button>`;
+  if(phase=='judge')h+=`<h1>${esc(song.a)}: ${esc(song.t)}</h1><label>Jaar <input id="yr" type="number" value="${song.y}" style="width:6em"></label><p class="tip">Tik op een beoordeling om die te wijzigen.</p><div class="board">${L().map((p,i)=>line(p,i,`<span>${answer(p)}</span><button data-j="${esc(p.id)}">${p.ok?'✅ Goed':'❌ Fout'}</button>`)).join('')}</div><button id="done">Bevestig</button>`;
   if(phase=='reveal')h+=`<h1 class="pop">${song.y}</h1><h2>${esc(song.a)}: ${esc(song.t)}</h2>${board()}<button id="go">Volgende nummer</button>`;
   if(phase=='end')h+=`<h1 class="pop">🏆 ${winners} wint!</h1><h2>${song.y}, ${esc(song.a)}: ${esc(song.t)}</h2>${board()}<button id="more">Nog een potje</button>`;
+  document.body.classList.toggle('hosted',!!boss()&&!blocked);
   app.innerHTML=h;
   if(party){party=false;confetti()}
   if($('qr'))new QRCode($('qr'),{text:url,width:300,height:300});
@@ -328,7 +330,7 @@ function host(){
   app.querySelectorAll('[data-j]').forEach(b=>b.onclick=()=>toggle(b.dataset.j));
   if($('done'))$('done').onclick=confirm_;
   if($('yr'))$('yr').onchange=e=>setYear(parseInt(e.target.value));
-  if($('sound'))$('sound').onclick=()=>{audio.src='data:audio/wav;base64,UklGRiYAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQIAAAAAAA==';audio.play().catch(()=>{});sound=true;draw()};
+  if($('sound'))$('sound').onclick=()=>{audio.src='data:audio/wav;base64,UklGRiYAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQIAAAAAAA==';audio.play().catch(()=>{});sound=true;document.documentElement.requestFullscreen?.()?.catch(()=>{});draw()};
   if($('go'))$('go').onclick=()=>{audio.play().catch(()=>{});next()};
   if($('again'))$('again').onclick=()=>{audio.currentTime=0;play()};
   if($('show'))$('show').onclick=reveal;
