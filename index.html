@@ -305,6 +305,26 @@ function host(){
  const fresh=p=>Object.assign(p,{tl:[1960+Math.random()*64|0],card:newCard(),score:0,streak:0,best:0,good:0,total:0,secs:0,jok:jokers(),lines:0},blank());
  function blank(){return{ans:null,ans2:null,at:0,ok:null,gain:0,need:false,hint:'',twice:false,double:false,steal:'',stolen:0}}
 
+  /* De kamer blijft bestaan als dit scherm herlaadt (12 uur lang) */
+ function save(){
+  const busy=!['lobby','end'].includes(phase);
+  const data={at:Date.now(),code,opt,owner,banned:[...banned],used:[...used],custom,busy,
+   round:['load','wheel','guess','judge'].includes(phase)?round-1:round,
+   players:all().map(({c,seen,...p})=>({...p,tick:p.need&&R?R.cat:-1}))};
+  try{localStorage.setItem('bzh-room-state',JSON.stringify(data))}catch(e){data.custom=null;data.used=[];store('bzh-room-state',JSON.stringify(data))}
+ }
+ function restore(){
+  let d;try{d=JSON.parse(store('bzh-room-state'))}catch(e){}
+  if(!d||!d.code||Date.now()-d.at>432e5)return;
+  code=d.code;custom=d.custom||null;Object.assign(opt,d.opt);d.banned.forEach(x=>banned.add(x));d.used.forEach(x=>used.add(x));
+  d.players.forEach(({tick,...p})=>{const i=p.card.findIndex(q=>!q.x&&q.c===tick);if(i>=0)p.card[i].x=true;p.need=false;P.set(p.id,p)});
+  if(d.busy&&P.size){round=Math.max(0,d.round);phase='pause'}else all().forEach(fresh);
+ }
+ function newRoom(){try{localStorage.removeItem('bzh-room-state')}catch(e){}removeEventListener('pagehide',leave);if(peer)peer.destroy();location.reload()}
+ const leave=()=>{save();if(peer)peer.destroy()};
+ addEventListener('pagehide',leave);
+ addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
+
  /* Geluidseffecten via de Web Audio API, geen bestanden nodig */
  function tone(freq,at=0,len=.14,type='triangle'){
   if(!opt.sfx||!actx)return;const o=actx.createOscillator(),g=actx.createGain(),t=actx.currentTime+at;
@@ -313,12 +333,15 @@ function host(){
  const sfx={join:()=>{tone(660);tone(990,.09)},tick:()=>tone(880,0,.08,'square'),reveal:()=>[523,659,784,1047].forEach((f,i)=>tone(f,i*.1,.25)),win:()=>[523,659,784,1047,784,1047,1319].forEach((f,i)=>tone(f,i*.14,.3)),spin:()=>{for(let i=0;i<24;i++)tone(500+i%3*120,i*i*.007,.05,'square')}};
 
  /* ----- Verbinding ----- */
+ let tries=0;
  function open(){
   peer=new Peer('bzhq-'+code);
-  peer.on('open',()=>{notice='';draw()});
+  peer.on('open',()=>{tries=0;notice='';draw()});
   peer.on('disconnected',()=>later('signal',2000,()=>{if(!peer.destroyed)peer.reconnect()}));
   peer.on('error',e=>{
-   if(e.type=='unavailable-id'){peer.destroy();code=newCode();open();return}
+   if(e.type=='unavailable-id'){ // na herladen is de oude code soms nog even bezet
+    peer.destroy();if(++tries>20){code=newCode();tries=0}
+    notice='Kamer '+code+' wordt teruggezet…';draw();later('signal',3000,open);return}
    notice='Verbinding met de server hapert ('+e.type+'). Opnieuw proberen…';draw();
    later('signal',3000,()=>{if(peer.destroyed)open();else if(peer.disconnected)peer.reconnect();else{notice='';draw()}});
   });
@@ -342,6 +365,7 @@ function host(){
   const p=P.get(c.pid);if(!p||p.c!==c)return;
   p.seen=Date.now();
   if(d.t=='ping')return send(c,{t:'pong'});
+  if(d.t=='leave'){P.delete(p.id);if(R)R.who=R.who.filter(x=>x!==p.id);countdown();return update()}
   if(d.t=='react'&&REACT.includes(d.e)&&Date.now()-(p.reacted||0)>700){p.reacted=Date.now();return float(d.e,p.name)}
   if(d.t=='cmd'){if(p===boss())command(d);return}
   if(phase=='guess'&&d.r===R.n&&inRound(p)){
@@ -533,7 +557,7 @@ function host(){
  function command(d){
   const c=d.cmd;
   if(c=='start'&&phase=='lobby')start();
-  if(c=='next'&&(phase=='reveal'||phase=='fail'))next();
+  if(c=='next'&&['reveal','fail','pause'].includes(phase))next();
   if(c=='skip'&&phase=='guess'){clear('answer','count','clip');countEnds=ends=0;load()}
   if(c=='show')reveal();
   if(c=='again'&&(phase=='guess'||phase=='reveal')){play()}
@@ -582,7 +606,7 @@ function host(){
     me:p.id,ctl:p===chief?control():null}});
   });
  }
- function update(){sync();draw()}
+ function update(){sync();draw();save()}
 
  /* ----- Tekenen op het grote scherm ----- */
  const tile=p=>`<div class="tile${!online(p)?' off':phase=='guess'&&p.ans!==null?' done':''}" ${opt.teams?`style="border-color:${TEAMS[p.team][1]}"`:''}><b>${p.ava}</b>${esc(p.name)}${p===boss()?' 👑':''}${online(p)?'':'<div class="muted">offline</div>'}</div>`;
@@ -596,6 +620,7 @@ function host(){
   if(phase=='lobby')return`${LOGO}<div class="row"><span class="badge hot">${MODES[opt.mode]}</span></div><div class="two"><section class="card"><h2>📱 Scan en doe mee</h2><div id="qr"></div><div class="code">${code}</div>${sound?'':'<button class="pink big" id="sound">🔊 Zet eerst het geluid aan</button>'}</section>
    <section class="card"><h2>Spelers (${all().filter(online).length})</h2>${P.size?`<div class="tiles">${all().map(tile).join('')}</div>${teamBoard()}<p>👑 ${boss()?esc(boss().name):'De host'} start het spel op de telefoon.</p>`:'<h1>👋</h1><p>Wie als eerste scant, is de host.</p>'}</section></div>`;
   if(phase=='wheel')return`${head()}<h1>🎡 Rad van fortuin</h1><div class="pointer">▼</div><div class="wheel" id="wheel" style="background:conic-gradient(${WHEEL.map((w,i)=>`${COL[i%5]} ${i*45}deg ${(i+1)*45}deg`).join()})">${WHEEL.map((w,i)=>`<span style="--a:${i*45+22.5}deg">${w[0]}</span>`).join('')}</div><h2 id="prize" style="visibility:hidden">${bonus.text}</h2>`;
+  if(phase=='pause')return`${head()}<h1>⏸️ Kamer ${code} is terug</h1><p>De scores zijn bewaard. Telefoons verbinden vanzelf opnieuw.</p>${sound?'':'<button class="pink big" id="sound">🔊 Zet eerst het geluid aan</button>'}<div class="tiles">${all().map(tile).join('')}</div><p>👑 De host drukt op de telefoon op “Verder spelen”.</p>`;
   if(phase=='load')return`${head()}<h1>🎧 Plaat wordt gezocht…</h1>${viz()}`;
   if(phase=='fail')return`${head()}<h1>😬 Geen muziek gevonden</h1><p>Controleer het internet. De host kan opnieuw proberen.</p>`;
   if(phase=='guess'){
@@ -625,7 +650,7 @@ function host(){
   const k=phase+(R?R.n:'')+round,entering=k!==lastKey;lastKey=k;
   const old=$('wheel')&&$('wheel').style.transform;
   app.innerHTML=`<div class="${entering?'enter':''}">${notice?`<div class="banner">${esc(notice)}</div>`:''}${view()}</div>${overlay?`<div class="overlay">${overlay}</div>`:''}
-   <div class="tools"><button class="alt" id="size">${big?'Gewone tekst':'Grotere tekst'}</button><button class="alt" id="full">⛶ Volledig scherm</button></div>`;
+   <div class="tools"><button class="alt" id="size">${big?'Gewone tekst':'Grotere tekst'}</button><button class="alt" id="full">⛶ Volledig scherm</button><button class="alt" id="newroom">Nieuwe kamer</button></div>`;
   // Klassement: rijen schuiven naar hun nieuwe plek
   app.querySelectorAll('.line[data-id]').forEach(e=>{const o=before[e.dataset.id];if(o===undefined)return;const dy=o-e.getBoundingClientRect().top;if(Math.abs(dy)>4&&e.animate)e.animate([{transform:`translateY(${dy}px)`,background:dy>0?'#2ef2c255':'#ff3d9a55'},{transform:'none'}],{duration:900,easing:'cubic-bezier(.2,.8,.2,1)'})});
   if($('qr'))new QRCode($('qr'),{text:location.href.split(/[?#]/)[0]+'?room='+code,width:300,height:300});
@@ -635,6 +660,7 @@ function host(){
   $('size').onclick=()=>{big=!big;draw()};
   $('full').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen?.();
   if($('sound'))$('sound').onclick=()=>{unlock();sound=true;draw()};
+  $('newroom').onclick=()=>{if(window.confirm('Nieuwe kamer maken? Spelers en scores worden gewist.'))newRoom()};
   if($('unblock'))$('unblock').onclick=play;
   tick();
  }
@@ -648,7 +674,7 @@ function host(){
  // Wie valt weg of komt terug?
  let presence='';
  setInterval(()=>{const now=all().map(p=>+online(p)).join('');if(now!==presence){presence=now;countdown();update()}},2000);
- open();draw();
+ restore();open();draw();
 }
 
 /* ---------- Telefoon van een speler (de eerste speler is ook host) ---------- */
@@ -657,33 +683,59 @@ function player(){
  let name=store('bzh-name')||'',ava=AVA.includes(store('bzh-ava'))?store('bzh-ava'):rand(AVA);
  let peer,conn,s=null,last='',heard=0,joined=false,kicked=false,retry=0,deadline=0,revealAt=0;
  let round=0,pick=null,armed=false,stealing=false,openLobby=true,openGame=false,lastKey='',cheered='';
+ let stage=0,failed=false,problem='',shown=0;
  function form(){
   app.innerHTML=`<div class="enter">${LOGO}<p>Kamer <b>${esc(room)}</b></p><div class="card"><h2>Wie ben jij?</h2><input id="n" maxlength="16" placeholder="Je naam" value="${esc(name)}" autocomplete="off"><h3>Kies je avatar</h3><div class="row">${AVA.map(a=>`<button class="alt${a==ava?' on':''}" data-a="${a}" style="font-size:1.5em;padding:.15em .35em">${a}</button>`).join('')}</div><button class="pink big" id="j">Meedoen 🎉</button></div></div>`;
   app.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{name=$('n').value;ava=b.dataset.a;form()});
-  $('j').onclick=()=>{name=$('n').value.trim();if(!name)return $('n').focus();store('bzh-name',name);store('bzh-ava',ava);joined=true;app.innerHTML=`${LOGO}<h2>Verbinden…</h2><p class="muted">Duurt het lang? Controleer of het grote scherm nog openstaat en de code klopt.</p>`;connect()};
+  $('j').onclick=()=>{name=$('n').value.trim();if(!name)return $('n').focus();store('bzh-name',name);store('bzh-ava',ava);enter()};
+ }
+ function enter(){joined=true;store('bzh-in',room);app.innerHTML=`${LOGO}<h2>Kamer ${esc(room)}</h2>`;status();connect()}
+ // Verbindingsscherm: laat zien bij welke stap het hapert
+ function status(){
+  let el=$('status');if(!el){el=document.createElement('div');el.id='status';el.className='overlay';el.style.cssText='overflow:auto;padding:16px;align-content:safe center';document.body.append(el)}
+  const steps=['Server bereikt','Kamer '+room+' gevonden','In de kamer'];
+  const row=(t,i)=>`<div class="line"><span>${i<stage?'✅':failed&&i==stage?'❌':'⏳'}</span><span class="name">${esc(t)}</span><span class="muted">${i<stage?'gelukt':failed&&i==stage?'mislukt':'bezig'}</span></div>`;
+  el.innerHTML=`<div style="max-width:440px;margin:auto"><h2>${s?'Kamer '+esc(room)+' is even weg':'Verbinden met kamer '+esc(room)}</h2><p class="muted">${s?'Laat dit scherm openstaan. Zodra het grote scherm terug is, ga je vanzelf verder.':'Dit duurt meestal maar een paar seconden.'}</p>
+   <div class="card">${steps.map(row).join('')}${problem?`<p class="badge hot">${esc(problem)}</p>`:''}<div class="row"><button id="again">🔄 Nu opnieuw</button><button class="alt" id="diag">📋 Kopieer diagnose</button></div></div>
+   <div class="row"><input id="other" maxlength="5" placeholder="Andere code" autocapitalize="characters" style="width:10em"><button class="alt" id="go">Ga</button></div><button class="alt" id="quit">Verlaat de kamer</button></div>`;
+  $('again').onclick=()=>connect();
+  $('diag').onclick=()=>{navigator.clipboard?.writeText(`Bas zijn Hitquiz\nKamer: ${room}\nStap: ${stage}/3\nFout: ${problem||'geen'}\nTijd: ${new Date().toISOString()}\n${navigator.userAgent}`).then(()=>{if($('diag'))$('diag').textContent='Gekopieerd ✔'}).catch(()=>{})};
+  $('go').onclick=()=>{const c=$('other').value.trim().toUpperCase();if(c.length==5)location.search='?room='+encodeURIComponent(c)};
+  $('quit').onclick=quit;
+ }
+ function connected(){clearTimeout(shown);shown=0;$('status')?.remove()}
+ function quit(){
+  send({t:'leave'});joined=false;kicked=true;clearTimeout(retry);connected();banner('');store('bzh-in','');
+  setTimeout(()=>peer&&peer.destroy(),300);
+  app.innerHTML=`${LOGO}<h2>👋 Je hebt kamer ${esc(room)} verlaten.</h2><button class="pink big" id="back">Toch weer meedoen</button>`;
+  $('back').onclick=()=>location.reload();
  }
  function banner(text){let b=$('banner');if(!text)return b&&b.remove();if(!b){b=document.createElement('div');b.id='banner';b.className='banner';document.body.append(b)}b.textContent=text}
  function connect(){
   clearTimeout(retry);retry=0;if(kicked)return;
   if(peer)peer.destroy();
-  heard=Date.now();
+  heard=Date.now();stage=0;
   const me=peer=new Peer();
-  const lost=()=>{if(me!==peer||retry||kicked)return;banner('📡 Verbinding herstellen…');retry=setTimeout(connect,2000)};
+  const lost=e=>{if(me!==peer||retry||kicked)return;
+   failed=true;problem=e&&e.type=='peer-unavailable'?`Er is geen kamer met code ${room}. Staat het grote scherm nog aan?`:'De verbinding is weggevallen. We blijven proberen.';
+   retry=setTimeout(connect,2000);
+   if($('status'))status();else{banner('📡 Verbinding herstellen…');if(!shown)shown=setTimeout(()=>{banner('');status()},4000)}};
   me.on('error',lost);
-  me.on('open',()=>{const c=conn=me.connect('bzhq-'+room,{reliable:true});c.on('open',()=>c.send({t:'join',id,name,ava}));c.on('data',receive);c.on('close',lost);c.on('error',lost)});
+  me.on('open',()=>{stage=1;failed=false;if($('status'))status();const c=conn=me.connect('bzhq-'+room,{reliable:true});c.on('open',()=>{stage=2;if($('status'))status();c.send({t:'join',id,name,ava})});c.on('data',receive);c.on('close',lost);c.on('error',lost)});
  }
  const send=m=>{if(conn&&conn.open)conn.send(m)};
  const cmd=(c,o={})=>send({t:'cmd',cmd:c,...o});
- setInterval(()=>{if(!joined||kicked)return;send({t:'ping'});if(Date.now()-heard>12000&&!retry){banner('📡 Verbinding herstellen…');connect()}},3000);
+ setInterval(()=>{if(!joined||kicked)return;send({t:'ping'});if(Date.now()-heard>12000&&!retry){problem='Het grote scherm reageert niet.';failed=true;if(!$('status'))status();connect()}},3000);
  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&joined&&!kicked&&Date.now()-heard>6000)connect()});
  function receive(d){
   heard=Date.now();banner('');
-  if(d.t=='kick'){kicked=true;peer.destroy();app.innerHTML=`${LOGO}<h2>👋 De host heeft je verwijderd.</h2>`;return}
+  if(d.t=='kick'){connected();store('bzh-in','');kicked=true;peer.destroy();app.innerHTML=`${LOGO}<h2>👋 De host heeft je verwijderd.</h2>`;return}
   if(d.t!='s')return;
+  stage=3;failed=false;problem='';const wasAway=!!$('status');connected();
   const v=d.v;
   deadline=v.left?Date.now()+v.left:0;
   if(!v.counting)revealAt=0;else if(!revealAt)revealAt=Date.now()+v.soon;
-  const j=JSON.stringify({...v,left:0,soon:0});if(j===last)return;
+  const j=JSON.stringify({...v,left:0,soon:0});if(j===last&&!wasAway)return;
   if(v.r!==round){round=v.r;pick=null;armed=false;stealing=false}
   last=j;s=v;draw();
  }
@@ -728,6 +780,7 @@ function player(){
   if(c.judge)h+=`<h3>${esc(c.song.a)}: ${esc(c.song.t)}</h3><label>Jaar <input id="h_year" type="number" value="${c.song.y}" style="width:6em"></label>${c.judge.map(p=>`<div class="line"><span>${p.ava}</span><span class="name">${esc(p.name)}</span><span>${esc(p.answer)}</span><button data-toggle="${esc(p.id)}">${p.ok?'✅ Goed':'❌ Fout'}</button></div>`).join('')}${btn('done','Bevestig','pink big')}`;
   if(s.phase=='reveal')h+=btn('next',s.last?'🏆 Naar de uitslag':'▶ Volgende ronde','pink big')+btn('again','🔁 Nog eens horen','alt');
   if(s.phase=='fail')h+=btn('next','Opnieuw proberen','pink');
+  if(s.phase=='pause')h+=btn('next','▶ Verder spelen','pink big')+btn('lobby','Terug naar start','alt');
   if(s.phase=='end')h+=btn('rematch','🔁 Nog een potje','pink big')+btn('lobby','⚙️ Ander spel kiezen','alt');
   if(lob)h+=`<div>${btn('pin',c.pinned?'📌 Jij bent altijd host ✔':'📌 Maak mij altijd host','alt')}</div>`;
   h+=`<details ${(lob?openLobby:openGame)?'open':''} id="set"><summary>⚙️ Instellingen</summary><div class="fields">`;
@@ -744,9 +797,10 @@ function player(){
   const typed={},focus=document.activeElement&&document.activeElement.id,y=window.scrollY;
   app.querySelectorAll('#y,#y2').forEach(e=>{if(e.value!==e.defaultValue)typed[e.id]=e.value});
   const key=s.phase+s.r,entering=key!==lastKey;lastKey=key;
-  let h=`<div class="bar"><span class="badge">${s.ava} ${esc(s.name)}</span><span class="badge">⭐ ${s.score}</span><span class="badge">#${s.rank}/${s.of}</span>${s.streak>1?`<span class="badge hot">🔥 ${s.streak}</span>`:''}${s.team!==null?`<span class="badge" style="background:${TEAMS[s.team][1]};color:#120a2e">Team ${TEAMS[s.team][0]}</span>`:''}</div>`;
+  let h=`<div class="bar"><span class="badge">Kamer ${esc(room)}</span><button class="alt" id="leave" style="font-size:.8em;padding:.2em .8em">Verlaat</button></div><div class="bar"><span class="badge">${s.ava} ${esc(s.name)}</span><span class="badge">⭐ ${s.score}</span><span class="badge">#${s.rank}/${s.of}</span>${s.streak>1?`<span class="badge hot">🔥 ${s.streak}</span>`:''}${s.team!==null?`<span class="badge" style="background:${TEAMS[s.team][1]};color:#120a2e">Team ${TEAMS[s.team][0]}</span>`:''}</div>`;
   if(s.finale&&s.phase=='guess')h+='<p class="badge hot">🏆 Finale: dubbele punten</p>';
   if(s.phase=='lobby')h+=`<h1>Je doet mee! 🎉</h1><p>${MODES[s.mode]}. Kijk naar het grote scherm.</p>`;
+  if(s.phase=='pause')h+='<h2>⏸️ De kamer is terug. Je score is bewaard.</h2>';
   if(s.phase=='wheel')h+='<h1>🎡</h1><h2>Kijk naar het rad!</h2>';
   if(s.phase=='load')h+='<h2>🎧 Daar komt de volgende plaat…</h2>';
   if(s.phase=='fail')h+='<h2>😬 Even geen muziek…</h2>';
@@ -767,6 +821,7 @@ function player(){
  }
  function wire(){
   const each=(sel,fn)=>app.querySelectorAll(sel).forEach(fn);
+  if($('leave'))$('leave').onclick=()=>{if(window.confirm('Kamer verlaten?'))quit()};
   each('[data-e]',b=>b.onclick=()=>send({t:'react',e:b.dataset.e}));
   each('[data-j]',b=>b.onclick=()=>{const j=b.dataset.j;if(j=='twice'){armed=true;joker('twice');draw()}else if(j=='steal'){stealing=!stealing;draw()}else joker(j)});
   each('[data-t]',b=>b.onclick=()=>{stealing=false;joker('steal',{target:b.dataset.t})});
@@ -785,7 +840,8 @@ function player(){
   if($('h_year'))$('h_year').onchange=e=>cmd('year',{v:parseInt(e.target.value)});
   if($('h_csv'))$('h_csv').onchange=async e=>{const f=e.target.files[0];if(!f)return;const list=parseCSV(await f.text());if(list.length)cmd('csv',{list,name:f.name});else alert('Geen nummers gevonden. Gebruik een CSV van Exportify.')};
  }
- form();
+ // Na herladen ga je vanzelf verder in dezelfde kamer
+ if(name&&store('bzh-in')===room)enter();else form();
 }
 room?player():host();
 </script>
