@@ -294,7 +294,9 @@ function host(){
  const online=p=>!!(p.c&&p.c.open&&Date.now()-p.seen<10000);
  const all=()=>[...P.values()];
  const ranked=()=>all().sort((a,b)=>b.score-a.score||b.good-a.good);
- const boss=()=>all().find(online);
+ // De vaste host (onthouden door dit grote scherm) gaat voor; anders wie het eerst meedeed.
+ let owner=store('bzh-owner')||'';
+ const boss=()=>{const o=P.get(owner);return o&&online(o)?o:all().find(online)};
  const inRound=p=>R&&R.who.includes(p.id);
  const won=p=>opt.mode=='bingo'?bingo(p.card,opt.goal):opt.mode=='tijd'&&p.tl.length>=GOAL;
  const teamList=()=>TEAMS.slice(0,opt.teams).map((t,i)=>({i,name:t[0],color:t[1],ava:t[2],score:all().filter(p=>p.team==i).reduce((s,p)=>s+p.score,0),members:all().filter(p=>p.team==i)}));
@@ -539,6 +541,7 @@ function host(){
   if(c=='toggle'&&phase=='judge'){const p=P.get(d.id);if(p&&inRound(p)){p.ok=!p.ok;update()}}
   if(c=='year'&&phase=='judge'&&Number.isInteger(d.v)&&d.v>1900&&d.v<2100){song.y=d.v;if(R.kind=='era')R.good=R.label.startsWith('Even')?d.v%2:+(d.v>=2000);if(R.kind=='dec')R.good=R.options[0][1].startsWith('x')?+(d.v%10>=5):Math.floor(d.v/10)*10;phase='guess';reveal()}
   if(c=='set')setOption(d.k,d.v);
+  if(c=='pin'){owner=owner===boss().id?'':boss().id;store('bzh-owner',owner);update()}
   if(c=='kick'&&d.id!==boss().id)kick(d.id);
   if(c=='team'&&opt.teams){const p=P.get(d.id);if(p){p.team=(p.team+1)%opt.teams;update()}}
   if(c=='lobby')lobby();
@@ -558,7 +561,7 @@ function host(){
  }
  const sets=()=>[...Object.entries(SETS).map(([k,v])=>[k,`${v[0]} (${v[1].length})`]),...(custom?[['eigen',`💚 ${custom.name} (${custom.list.length})`]]:[])];
  function control(){
-  return{opt,blocked,sets:sets(),notice,players:all().map(p=>({id:p.id,name:p.name,ava:p.ava,team:p.team,on:online(p)})),
+  return{opt,blocked,pinned:owner===boss().id,sets:sets(),notice,players:all().map(p=>({id:p.id,name:p.name,ava:p.ava,team:p.team,on:online(p)})),
    judge:phase=='judge'?all().filter(inRound).map(p=>({id:p.id,name:p.name,ava:p.ava,ok:p.ok,answer:say(p,p.ans)+(p.twice&&p.ans2!==null?' / '+say(p,p.ans2):'')})):null,
    song:phase=='judge'?{a:song.a,t:song.t,y:song.y}:null};
  }
@@ -726,6 +729,7 @@ function player(){
   if(s.phase=='reveal')h+=btn('next',s.last?'🏆 Naar de uitslag':'▶ Volgende ronde','pink big')+btn('again','🔁 Nog eens horen','alt');
   if(s.phase=='fail')h+=btn('next','Opnieuw proberen','pink');
   if(s.phase=='end')h+=btn('rematch','🔁 Nog een potje','pink big')+btn('lobby','⚙️ Ander spel kiezen','alt');
+  if(lob)h+=`<div>${btn('pin',c.pinned?'📌 Jij bent altijd host ✔':'📌 Maak mij altijd host','alt')}</div>`;
   h+=`<details ${(lob?openLobby:openGame)?'open':''} id="set"><summary>⚙️ Instellingen</summary><div class="fields">`;
   if(lob)h+=select('mode','Spel',Object.entries(MODES))+select('set','Muziek',c.sets)+select('level','Moeilijkheid',Object.entries(LEVEL).map(([k,v])=>[k,v.name]))+select('teams','Teams',[[0,'Ieder voor zich'],[2,'2 teams'],[3,'3 teams'],[4,'4 teams']])+(o.mode=='bingo'?select('goal','Bingo bij',[[1,'1 rij'],[2,'2 rijen'],[0,'Volle kaart']]):'')+(o.mode=='duel'?select('duelA','Duellist 1',yes)+select('duelB','Duellist 2',yes):'');
   if(o.mode!='bingo')h+=select('rounds','Aantal rondes',[[5,5],[10,10],[15,15],[20,20],[30,30],[0,'Onbeperkt']]);
