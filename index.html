@@ -381,9 +381,9 @@ function unlock(){
 function host(){
  const ABC='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
  const newCode=()=>Array.from({length:5},()=>rand(ABC)).join('');
- const opt={mode:'bingo',set:'alles',time:30,clip:60,level:'normaal',rounds:15,goal:1,teams:0,jokers:false,steal:false,wheel:true,finale:true,next:'manual',auto:false,sfx:true,duelA:'',duelB:''};
- const ALLOWED={mode:Object.keys(MODES),time:[0,20,30,45,60],clip:[5,10,20,30,60,0],level:Object.keys(LEVEL),rounds:[5,10,15,20,30,0],goal:[1,2,0],teams:[0,2,3,4],jokers:[true,false],steal:[true,false],wheel:[true,false],finale:[true,false],next:['manual','auto'],auto:[true,false],sfx:[true,false]};
- const ANYTIME=['time','clip','rounds','jokers','steal','next','auto','sfx','finale','wheel'];
+ const opt={mode:'bingo',set:'alles',time:0,clip:60,level:'normaal',rounds:15,goal:1,teams:0,jokers:false,steal:false,wheel:true,finale:true,next:'manual',auto:false,sfx:true,duelA:'',duelB:''};
+ const ALLOWED={mode:Object.keys(MODES),clip:[5,10,20,30,60,0],level:Object.keys(LEVEL),rounds:[5,10,15,20,30,0],goal:[1,2,0],teams:[0,2,3,4],jokers:[true,false],steal:[true,false],wheel:[true,false],finale:[true,false],next:['manual','auto'],auto:[true,false],sfx:[true,false]};
+ const ANYTIME=['clip','rounds','jokers','steal','next','auto','sfx','finale','wheel'];
  const P=new Map(),banned=new Set(),used=new Set();
  let code=newCode(),peer,phase='lobby',custom=null,song=null,R=null,round=0,notice='Verbinden…',blocked=false,big=false;
  let sound=false,ends=0,countEnds=0,nextAt=0,spin=0,bonus=null,flash='',lastKey='',overlay='',job=0;
@@ -417,7 +417,7 @@ function host(){
  function restore(){
   let d;try{d=JSON.parse(store('bzh-room-state'))}catch(e){}
   if(!d||!d.code||Date.now()-d.at>432e5)return;
-  code=d.code;custom=d.custom||null;if(!d.v)delete d.opt.auto;if(!(d.v>=3)){delete d.opt.clip;delete d.opt.jokers}Object.assign(opt,d.opt);d.banned.forEach(x=>banned.add(x));d.used.forEach(x=>used.add(x));
+  code=d.code;custom=d.custom||null;if(!d.v)delete d.opt.auto;if(!(d.v>=3)){delete d.opt.clip;delete d.opt.jokers}delete d.opt.time;Object.assign(opt,d.opt);d.banned.forEach(x=>banned.add(x));d.used.forEach(x=>used.add(x));
   d.players.forEach(({tick,...p})=>{const i=p.card.findIndex(q=>!q.x&&q.c===tick);if(i>=0)p.card[i].x=true;p.need=false;P.set(p.id,p)});
   if(d.busy&&P.size){round=Math.max(0,d.round);phase='pause'}else all().forEach(fresh);
  }
@@ -989,7 +989,7 @@ function player(){
   h+=`<details ${(lob?openLobby:openGame)?'open':''} id="set"><summary>⚙️ Instellingen</summary><div class="fields">`;
   if(lob)h+=select('mode','Spel',Object.entries(MODES))+select('set','Muziek',c.sets)+select('level','Moeilijkheid',Object.entries(LEVEL).map(([k,v])=>[k,v.name]))+select('teams','Teams',[[0,'Ieder voor zich'],[2,'2 teams'],[3,'3 teams'],[4,'4 teams']])+(o.mode=='bingo'?select('goal','Bingo bij',[[1,'1 rij'],[2,'2 rijen'],[0,'Volle kaart']]):'')+(o.mode=='duel'?select('duelA','Duellist 1',yes)+select('duelB','Duellist 2',yes):'');
   if(o.mode!='bingo')h+=select('rounds','Aantal rondes',[[5,5],[10,10],[15,15],[20,20],[30,30],[0,'Onbeperkt']]);
-  h+=select('time','Antwoordtijd',[[0,'Geen limiet'],[20,'20 sec'],[30,'30 sec'],[45,'45 sec'],[60,'60 sec']])+select('clip','Speelduur (boven 30 sec alleen met Spotify)',[[5,'5 sec'],[10,'10 sec'],[20,'20 sec'],[30,'30 sec'],[60,'60 sec'],[0,'Heel nummer']])+select('next','Volgende ronde',[['manual','Handmatig'],['auto','Automatisch']])+'</div>';
+  h+=select('clip','Speelduur (boven 30 sec alleen met Spotify)',[[5,'5 sec'],[10,'10 sec'],[20,'20 sec'],[30,'30 sec'],[60,'60 sec'],[0,'Heel nummer']])+select('next','Volgende ronde',[['manual','Handmatig'],['auto','Automatisch']])+'</div>';
   h+=check('jokers','Jokers')+check('steal','🥷 Punten stelen toestaan')+(o.mode!='bingo'?check('wheel','🎡 Rad van fortuin elke 5e ronde')+check('finale','🏆 Finale met dubbele punten'):'')+check('auto','Automatisch nakijken (uit = jij keurt goed)')+check('sfx','Geluidseffecten');
   if(lob)h+='<label class="upload">💚 Eigen Spotify-playlist<br><span class="muted">CSV-bestand van exportify.net</span><br><input type="file" id="h_csv" accept=".csv"></label>';
   h+=`<h3>Spelers</h3>${c.players.map(p=>`<div class="line"><span>${p.ava}</span><span class="name">${esc(p.name)}${p.on?'':' 📵'}</span>${o.teams?`<button data-team="${esc(p.id)}" style="background:${TEAMS[p.team][1]}">${TEAMS[p.team][0]}</button>`:''}${p.id==s.me?'':`<button class="alt" data-kick="${esc(p.id)}" aria-label="Verwijder ${esc(p.name)}">✖</button>`}</div>`).join('')}`;
