@@ -60,6 +60,7 @@ input,select{background:#fff;color:var(--ink);font-weight:800}
 .grid{display:grid;grid-template-columns:repeat(5,var(--s));gap:calc(var(--s)*.09);justify-content:center}
 .cell{position:relative;width:var(--s);height:var(--s);margin:0;padding:0;border-radius:22%;font-size:calc(var(--s)*.42);box-shadow:none;display:grid;place-items:center}
 .cell:disabled{opacity:1}.cell.dim{opacity:.35}
+.cell.pick.sel{animation:none;outline:6px solid #fff;transform:scale(1.12);color:#120a2e;font-weight:800;z-index:1}
 .cell.pick{animation:beat .8s infinite;outline:3px solid #fff}
 .cell.x::before,.cell.x::after{content:"";position:absolute;left:4%;right:4%;top:42%;height:16%;border-radius:9px;background:var(--ink);box-shadow:0 0 0 max(1px,calc(var(--s)*.025)) #fff;transform:rotate(45deg)}
 .cell.x::after{transform:rotate(-45deg)}
@@ -349,7 +350,7 @@ const lines=k=>LINES.filter(l=>l.every(i=>k[i].x)).length;
 const bingo=(k,goal)=>goal?lines(k)>=goal:k.every(q=>q.x);
 // Nog precies één vakje nodig voor bingo
 const almost=(k,goal)=>!bingo(k,goal)&&k.some((q,i)=>!q.x&&bingo(k.map((c,j)=>j==i?{x:true}:c),goal));
-const grid=(k,pick,cls='')=>`<div class="grid ${cls}">${k.map((q,i)=>{const free=q.c<0,can=!free&&!q.x&&q.c===pick;return `<button class="cell${q.x&&!free?' x':''}${can?' pick':''}${pick!=null&&!can&&!q.x&&!free?' dim':''}" data-m="${i}" aria-label="${free?'gratis vakje':KIND[CATS[q.c]][1]+(q.x?', afgestreept':'')}" ${can?'':'disabled'} style="background:${free?'#fff':COL[q.c]}">${free?'⭐':q.x?'':ICON[q.c]}</button>`}).join('')}</div>`;
+const grid=(k,pick,cls='',sel=null)=>`<div class="grid ${cls}">${k.map((q,i)=>{const free=q.c<0,can=!free&&!q.x&&q.c===pick;return `<button class="cell${q.x&&!free?' x':''}${can?' pick':''}${can&&i===sel?' sel':''}${pick!=null&&!can&&!q.x&&!free?' dim':''}" data-m="${i}" aria-label="${free?'gratis vakje':KIND[CATS[q.c]][1]+(q.x?', afgestreept':'')}" ${can?'':'disabled'} style="background:${free?'#fff':COL[q.c]}">${free?'⭐':q.x?'':can&&i===sel?'✔':ICON[q.c]}</button>`}).join('')}</div>`;
 function parseCSV(text){
  const rows=[];let row=[],f='',q=false;
  for(let i=0;i<text.length;i++){const ch=text[i];
@@ -380,7 +381,7 @@ function unlock(){
 function host(){
  const ABC='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
  const newCode=()=>Array.from({length:5},()=>rand(ABC)).join('');
- const opt={mode:'bingo',set:'alles',time:30,clip:30,level:'normaal',rounds:15,goal:1,teams:0,jokers:true,steal:false,wheel:true,finale:true,next:'manual',auto:true,sfx:true,duelA:'',duelB:''};
+ const opt={mode:'bingo',set:'alles',time:30,clip:30,level:'normaal',rounds:15,goal:1,teams:0,jokers:true,steal:false,wheel:true,finale:true,next:'manual',auto:false,sfx:true,duelA:'',duelB:''};
  const ALLOWED={mode:Object.keys(MODES),time:[0,20,30,45,60],clip:[5,10,20,30],level:Object.keys(LEVEL),rounds:[5,10,15,20,30,0],goal:[1,2,0],teams:[0,2,3,4],jokers:[true,false],steal:[true,false],wheel:[true,false],finale:[true,false],next:['manual','auto'],auto:[true,false],sfx:[true,false]};
  const ANYTIME=['time','clip','rounds','jokers','steal','next','auto','sfx','finale','wheel'];
  const P=new Map(),banned=new Set(),used=new Set();
@@ -408,7 +409,7 @@ function host(){
   /* De kamer blijft bestaan als dit scherm herlaadt (12 uur lang) */
  function save(){
   const busy=!['lobby','end'].includes(phase);
-  const data={at:Date.now(),code,opt,owner,banned:[...banned],used:[...used],custom,busy,
+  const data={v:2,at:Date.now(),code,opt,owner,banned:[...banned],used:[...used],custom,busy,
    round:['load','wheel','guess','judge'].includes(phase)?round-1:round,
    players:all().map(({c,seen,...p})=>({...p,tick:p.need&&R?R.cat:-1}))};
   try{localStorage.setItem('bzh-room-state',JSON.stringify(data))}catch(e){data.custom=null;data.used=[];store('bzh-room-state',JSON.stringify(data))}
@@ -416,7 +417,7 @@ function host(){
  function restore(){
   let d;try{d=JSON.parse(store('bzh-room-state'))}catch(e){}
   if(!d||!d.code||Date.now()-d.at>432e5)return;
-  code=d.code;custom=d.custom||null;Object.assign(opt,d.opt);d.banned.forEach(x=>banned.add(x));d.used.forEach(x=>used.add(x));
+  code=d.code;custom=d.custom||null;if(!d.v)delete d.opt.auto;Object.assign(opt,d.opt);d.banned.forEach(x=>banned.add(x));d.used.forEach(x=>used.add(x));
   d.players.forEach(({tick,...p})=>{const i=p.card.findIndex(q=>!q.x&&q.c===tick);if(i>=0)p.card[i].x=true;p.need=false;P.set(p.id,p)});
   if(d.busy&&P.size){round=Math.max(0,d.round);phase='pause'}else all().forEach(fresh);
  }
@@ -655,16 +656,20 @@ function host(){
   audio.play().then(()=>{if(blocked){blocked=false;update()}}).catch(()=>{blocked=true;update()});
   later('clip',opt.clip*1000,()=>audio.pause());
  }
+ // Heeft iedereen iets ingevuld, dan klinkt er een signaal; de host klikt zelf door
+ let allIn=0;
  function countdown(){
   const here=all().filter(p=>inRound(p)&&online(p));
-  if(phase!='guess'||countEnds||!here.length||here.some(p=>p.ans===null))return;
-  countEnds=Date.now()+3000;later('count',3000,reveal);
-  [0,1,2].forEach(i=>setTimeout(()=>{if(countEnds)sfx.tick()},i*1000));
+  if(phase!='guess'||allIn===R.n||!here.length||here.some(p=>p.ans===null))return;
+  allIn=R.n;sfx.tick();
  }
+ const missing=()=>phase=='guess'?all().filter(p=>inRound(p)&&p.ans===null):phase=='reveal'?all().filter(p=>p.need):[];
+ const names=l=>l.map(p=>p.ava+' '+esc(p.name)).join(' · ');
  function reveal(){
   if(phase!='guess')return;
   clear('answer','count');countEnds=ends=0;
   all().forEach(p=>p.ok=inRound(p)?right(p,p.ans)||(p.twice&&right(p,p.ans2)):null);
+  all().forEach(p=>p.said=inRound(p)?say(p,p.ans)+(p.twice&&p.ans2!==null?' / '+say(p,p.ans2):''):null);
   phase='judge';if(opt.auto)return confirm();
   update();
  }
@@ -751,7 +756,7 @@ function host(){
  }
  const sets=()=>[...Object.entries(SETS).map(([k,v])=>[k,`${v[0]} (${v[1].length})`]),...(custom?[['eigen',`💚 ${custom.name} (${custom.list.length})`]]:[])];
  function control(){
-  return{opt,blocked,sp:{on:!!sp.rt,dev:sp.dev||'',devName:sp.devName||'',list:spList,msg:spMsg},pinned:owner===boss().id,sets:sets(),notice,players:all().map(p=>({id:p.id,name:p.name,ava:p.ava,team:p.team,on:online(p)})),
+  return{opt,blocked,missing:missing().map(p=>p.ava+' '+p.name),sp:{on:!!sp.rt,dev:sp.dev||'',devName:sp.devName||'',list:spList,msg:spMsg},pinned:owner===boss().id,sets:sets(),notice,players:all().map(p=>({id:p.id,name:p.name,ava:p.ava,team:p.team,on:online(p)})),
    judge:phase=='judge'?all().filter(inRound).map(p=>({id:p.id,name:p.name,ava:p.ava,ok:p.ok,answer:say(p,p.ans)+(p.twice&&p.ans2!==null?' / '+say(p,p.ans2):'')})):null,
    song:phase=='judge'?{a:song.a,t:song.t,y:song.y}:null};
  }
@@ -796,12 +801,12 @@ function host(){
    return`${head()}<h1 style="color:${R.cat>=0&&opt.mode=='bingo'?COL[R.cat]:'#fff'}">${R.icon} ${R.label}</h1>${opt.mode=='duel'?`<h2>${play_.map(p=>p.ava+' '+esc(p.name)).join(' 🥊 ')}</h2>`:''}${viz()}
     ${countEnds?`<div class="soon">Onthullen over <span id="soon"></span></div>`:opt.time?'<div class="ring" id="ring"><b><span id="time"></span></b></div>':''}
     ${blocked?'<p>De browser blokkeert het geluid.</p><button id="unblock">▶ Speel af</button>':''}
-    <h3>${n} van ${play_.length} ${n==1?'heeft':'hebben'} geantwoord</h3><div class="tiles">${play_.map(tile).join('')}</div>`;
+    <h3>${n} van ${play_.length} ${n==1?'heeft':'hebben'} geantwoord</h3>${missing().length?`<p>⏳ Nog invullen: ${names(missing())}</p>`:'<h2>✅ Iedereen heeft ingevuld. De host klikt door.</h2>'}<div class="tiles">${play_.map(tile).join('')}</div>`;
   }
-  if(phase=='judge')return`${head()}<h1>🧐 De host kijkt na…</h1><h2>${esc(song.a)}: ${esc(song.t)}</h2>`;
+  if(phase=='judge')return`${head()}<h1>🧐 De host kijkt na…</h1><h2>${esc(song.a)}: ${esc(song.t)} (${song.y})</h2>${all().filter(inRound).map(p=>`<div class="line"><span>${p.ava}</span><span class="name">${esc(p.name)}</span><span>${esc(p.said||'')}</span><span>${p.ok?'✅':'❌'}</span></div>`).join('')}`;
   if(phase=='reveal')return`${head()}${flash?`<h2>${esc(flash)}</h2>`:''}<div class="two"><section>${song.art?`<img class="art" src="${esc(song.art)}" alt="Albumhoes">`:'<h1>💿</h1>'}<div class="year">${song.y}</div><h2>${esc(song.t)}</h2><h3>${esc(song.a)}</h3></section>
-    <section>${board(p=>detail(p)+(p.ok===true?`<span>✅ +${p.gain}${p.double?' ✌️':''}${p.lone?' 🦄':''}</span>`:p.ok===false?'<span>❌</span>':'')+(p.stolen?`<span>🥷 -${p.stolen}</span>`:''))}${teamBoard()}
-    <p class="muted">${all().some(p=>p.need)?'Tik een vakje af op je telefoon!':''} ${nextAt?'Volgende ronde over <span id="auto"></span>':'De host gaat verder.'}</p></section></div>`;
+    <section>${board(p=>(p.said!=null?`<span class="chip">${esc(p.said)}</span>`:'')+detail(p)+(p.ok===true?`<span>✅ +${p.gain}${p.double?' ✌️':''}${p.lone?' 🦄':''}</span>`:p.ok===false?'<span>❌</span>':'')+(p.stolen?`<span>🥷 -${p.stolen}</span>`:''))}${teamBoard()}
+    <p class="muted">${missing().length?`⏳ Nog een vakje kiezen: ${names(missing())}<br>`:''}${nextAt?'Volgende ronde over <span id="auto"></span>':'De host gaat verder.'}</p></section></div>`;
   // einde
   const list=ranked(),teams=opt.teams?teamList().sort((a,b)=>b.score-a.score):null,winners=list.filter(won);
   if(opt.mode=='tijd')list.sort((a,b)=>b.tl.length-a.tl.length||b.score-a.score);
@@ -850,7 +855,7 @@ function player(){
  let id=store('bzh-id');if(!id){id=Math.random().toString(36).slice(2)+Date.now().toString(36);store('bzh-id',id)}
  let name=store('bzh-name')||'',ava=AVA.includes(store('bzh-ava'))?store('bzh-ava'):rand(AVA);
  let peer,conn,mq,useRelay=false,relayNr=0,fallback=0,s=null,last='',heard=0,joined=false,kicked=false,retry=0,deadline=0,revealAt=0;
- let round=0,pick=null,armed=false,stealing=false,openLobby=true,openGame=false,lastKey='',cheered='';
+ let round=0,sel=null,pick=null,armed=false,stealing=false,openLobby=true,openGame=false,lastKey='',cheered='';
  let stage=0,failed=false,problem='',shown=0;
  function form(){
   app.innerHTML=`<div class="enter">${LOGO}<p>Kamer <b>${esc(room)}</b></p><div class="card"><h2>Wie ben jij?</h2><input id="n" maxlength="16" placeholder="Je naam" value="${esc(name)}" autocomplete="off"><h3>Kies je avatar</h3><div class="row">${AVA.map(a=>`<button class="alt${a==ava?' on':''}" data-a="${a}" style="font-size:1.5em;padding:.15em .35em">${a}</button>`).join('')}</div><button class="pink big" id="j">Meedoen 🎉</button></div></div>`;
@@ -920,7 +925,7 @@ function player(){
   deadline=v.left?Date.now()+v.left:0;
   if(!v.counting)revealAt=0;else if(!revealAt)revealAt=Date.now()+v.soon;
   const j=JSON.stringify({...v,left:0,soon:0});if(j===last&&!wasAway)return;
-  if(v.r!==round){round=v.r;pick=null;armed=false;stealing=false}
+  if(v.r!==round){round=v.r;sel=null;pick=null;armed=false;stealing=false}
   last=j;s=v;draw();
   // Net ingelogd bij Spotify: de sleutel naar het grote scherm sturen
   if(s.ctl){let t;try{t=JSON.parse(store('bzh-sp-pending'))}catch(e){}if(t&&t.room===room&&!conn.relay){store('bzh-sp-pending','');cmd('sptoken',t)}}
@@ -947,7 +952,7 @@ function player(){
   return h;
  }
  function result(){
-  let h=s.ok===true?`<h1>${s.need?'Goed! Tik een vakje af 👇':'Goed! 🎉'}</h1><h2>+${s.gain}${s.lone?' 🦄 als enige goed!':''}</h2>`:s.ok===false?'<h1>Helaas 🙈</h1>':'<h1>👀</h1>';
+  let h=s.ok===true?`<h1>${s.need?'Goed! Kies een vakje 👇':'Goed! 🎉'}</h1><h2>+${s.gain}${s.lone?' 🦄 als enige goed!':''}</h2>`:s.ok===false?'<h1>Helaas 🙈</h1>':'<h1>👀</h1>';
   if(s.stolen)h+=`<p>🥷 Er is ${s.stolen} punten van je gestolen!</p>`;
   if(s.song)h+=`<div class="card">${s.song.art?`<img class="art" style="width:min(44vw,180px)" src="${esc(s.song.art)}" alt="Albumhoes">`:''}<h2>${s.song.y}</h2><p><b>${esc(s.song.t)}</b><br>${esc(s.song.a)}</p></div>`;
   return h;
@@ -963,7 +968,9 @@ function player(){
   if(c.blocked)h+='<p class="badge hot">Het grote scherm blokkeert het geluid. Tik daar op “Speel af”.</p>';
   if(lob)h+=btn('start','▶ Start het spel','pink big');
   if(s.phase=='guess')h+=btn('show','👀 Onthul')+btn('again','🔁 Opnieuw afspelen','alt')+btn('skip','⏭ Sla over','alt');
-  if(c.judge)h+=`<h3>${esc(c.song.a)}: ${esc(c.song.t)}</h3><label>Jaar <input id="h_year" type="number" value="${c.song.y}" style="width:6em"></label>${c.judge.map(p=>`<div class="line"><span>${p.ava}</span><span class="name">${esc(p.name)}</span><span>${esc(p.answer)}</span><button data-toggle="${esc(p.id)}">${p.ok?'✅ Goed':'❌ Fout'}</button></div>`).join('')}${btn('done','Bevestig','pink big')}`;
+  if(c.judge)h+=`<h3>${esc(c.song.a)}: ${esc(c.song.t)}</h3><label>Jaar <input id="h_year" type="number" value="${c.song.y}" style="width:6em"></label>${c.judge.map(p=>`<div class="line"><span>${p.ava}</span><span class="name">${esc(p.name)}</span><span>${esc(p.answer)}</span><button data-toggle="${esc(p.id)}">${p.ok?'✅ Goed':'❌ Fout'}</button></div>`).join('')}${btn('done','✔ Goedkeuren en tonen','pink big')}`;
+  if(s.phase=='guess')h+=c.missing.length?`<p>⏳ Nog invullen: ${c.missing.map(esc).join(' · ')}</p>`:'<p class="badge hot">✅ Iedereen heeft ingevuld. Tik op Onthul.</p>';
+  if(s.phase=='reveal'&&c.missing.length)h+=`<p class="badge hot">⏳ Nog een vakje kiezen: ${c.missing.map(esc).join(' · ')}</p>`;
   if(s.phase=='reveal')h+=btn('next',s.last?'🏆 Naar de uitslag':'▶ Volgende ronde','pink big')+btn('again','🔁 Nog eens horen','alt');
   if(s.phase=='fail')h+=btn('next','Opnieuw proberen','pink');
   if(s.phase=='pause')h+=btn('next','▶ Verder spelen','pink big')+btn('lobby','Terug naar start','alt');
@@ -981,7 +988,7 @@ function player(){
   if(lob)h+=select('mode','Spel',Object.entries(MODES))+select('set','Muziek',c.sets)+select('level','Moeilijkheid',Object.entries(LEVEL).map(([k,v])=>[k,v.name]))+select('teams','Teams',[[0,'Ieder voor zich'],[2,'2 teams'],[3,'3 teams'],[4,'4 teams']])+(o.mode=='bingo'?select('goal','Bingo bij',[[1,'1 rij'],[2,'2 rijen'],[0,'Volle kaart']]):'')+(o.mode=='duel'?select('duelA','Duellist 1',yes)+select('duelB','Duellist 2',yes):'');
   if(o.mode!='bingo')h+=select('rounds','Aantal rondes',[[5,5],[10,10],[15,15],[20,20],[30,30],[0,'Onbeperkt']]);
   h+=select('time','Antwoordtijd',[[0,'Geen limiet'],[20,'20 sec'],[30,'30 sec'],[45,'45 sec'],[60,'60 sec']])+select('clip','Fragment',[[5,'5 sec'],[10,'10 sec'],[20,'20 sec'],[30,'30 sec']])+select('next','Volgende ronde',[['manual','Handmatig'],['auto','Automatisch']])+'</div>';
-  h+=check('jokers','Jokers')+check('steal','🥷 Punten stelen toestaan')+(o.mode!='bingo'?check('wheel','🎡 Rad van fortuin elke 5e ronde')+check('finale','🏆 Finale met dubbele punten'):'')+check('auto','Automatisch nakijken (uit = jij beoordeelt)')+check('sfx','Geluidseffecten');
+  h+=check('jokers','Jokers')+check('steal','🥷 Punten stelen toestaan')+(o.mode!='bingo'?check('wheel','🎡 Rad van fortuin elke 5e ronde')+check('finale','🏆 Finale met dubbele punten'):'')+check('auto','Automatisch nakijken (uit = jij keurt goed)')+check('sfx','Geluidseffecten');
   if(lob)h+='<label class="upload">💚 Eigen Spotify-playlist<br><span class="muted">CSV-bestand van exportify.net</span><br><input type="file" id="h_csv" accept=".csv"></label>';
   h+=`<h3>Spelers</h3>${c.players.map(p=>`<div class="line"><span>${p.ava}</span><span class="name">${esc(p.name)}${p.on?'':' 📵'}</span>${o.teams?`<button data-team="${esc(p.id)}" style="background:${TEAMS[p.team][1]}">${TEAMS[p.team][0]}</button>`:''}${p.id==s.me?'':`<button class="alt" data-kick="${esc(p.id)}" aria-label="Verwijder ${esc(p.name)}">✖</button>`}</div>`).join('')}`;
   if(!lob&&s.phase!='end')h+=btn('lobby','⏹ Stop dit spel','alt');
@@ -1003,7 +1010,7 @@ function player(){
   if(s.phase=='reveal')h+=result();
   if(s.phase=='end')h+=`<h1>${s.won?'🏆 Gewonnen!':['🥇','🥈','🥉'][s.rank-1]||'🎶'}</h1><h2>Plek ${s.rank} met ${s.score} punten</h2>${s.awards.map(a=>`<p class="badge hot">${esc(a)}</p>`).join('')}`;
   // De bingokaart is tijdens het raden verborgen
-  if(s.card&&s.phase!='guess')h+=`<div style="--s:min(16vw,70px);margin:12px 0">${grid(s.card,s.need?s.cat:null)}</div>`;
+  if(s.card&&s.phase!='guess')h+=`${s.need?`<button class="pink big" id="okmark" ${sel===null?'disabled':''}>${sel===null?'Kies een vakje':'✔ Bevestig vakje'}</button>`:''}<div style="--s:min(16vw,70px);margin:12px 0">${grid(s.card,s.need?s.cat:null,'',sel)}</div>`;
   else if(!s.card&&s.mode=='tijd'&&s.phase!='guess')h+=`<div class="row">${s.tl.map(t=>`<span class="chip">${t}</span>`).join('')}</div>`;
   app.innerHTML=`<div class="${entering?'enter':''}">${h}</div>${panel()}<div class="reacts">${REACT.map(e=>`<button data-e="${e}">${e}</button>`).join('')}</div>`;
   app.querySelectorAll('#y,#y2').forEach(e=>{if(e.id in typed)e.value=typed[e.id]});
@@ -1024,8 +1031,11 @@ function player(){
    if(pick===null){pick=v;draw()}else if(v!==pick){const a=pick;pick=null;answer(a,v)}});
   if($('ok'))$('ok').onclick=()=>{const read=i=>{const t=$(i).value.trim();return s.q.input=='number'?parseInt(t):t};const v=read('y');if(!v)return;if(!$('y2'))return answer(v);const v2=read('y2');if(v2)answer(v,v2)};
   each('#y,#y2',e=>e.onkeydown=k=>{if(k.key=='Enter')$('ok').click()});
-  each('[data-m]',b=>b.onclick=()=>send({t:'mark',i:+b.dataset.m}));
-  each('[data-c]',b=>b.onclick=()=>cmd(b.dataset.c));
+  each('[data-m]',b=>b.onclick=()=>{sel=+b.dataset.m;draw()});
+  if($('okmark'))$('okmark').onclick=()=>{if(sel===null)return;send({t:'mark',i:sel});sel=null};
+  each('[data-c]',b=>b.onclick=()=>{
+   if(b.dataset.c=='next'&&s.phase=='reveal'&&s.ctl.missing.length&&!window.confirm('Nog niet iedereen koos een vakje. Toch doorgaan?'))return;
+   cmd(b.dataset.c)});
   each('[data-toggle]',b=>b.onclick=()=>cmd('toggle',{id:b.dataset.toggle}));
   each('[data-team]',b=>b.onclick=()=>cmd('team',{id:b.dataset.team}));
   each('[data-kick]',b=>b.onclick=()=>{if(window.confirm('Speler verwijderen?'))cmd('kick',{id:b.dataset.kick})});
