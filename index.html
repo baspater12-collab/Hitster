@@ -102,125 +102,222 @@ summary{cursor:pointer;font-weight:800;padding:6px}
 /* ---------- Muziek: jaar|artiest|titel|labels (n=Nederlands, f=feest, r=rock, d=dance) ---------- */
 const parseList=s=>s.trim().split('\n').map(l=>{const[y,a,t,g='']=l.split('|');return{y:+y,a,t,g}});
 const SONGS=parseList(`
+1963|The Beatles|She Loves You|r
+1964|Roy Orbison|Oh, Pretty Woman|r
 1965|The Rolling Stones|Satisfaction|r
+1965|The Beatles|Yesterday
+1965|The Who|My Generation|r
 1966|The Beach Boys|Good Vibrations
+1966|The Rolling Stones|Paint It Black|r
 1967|The Monkees|I'm a Believer
+1967|Procol Harum|A Whiter Shade of Pale
+1967|Aretha Franklin|Respect
+1967|Van Morrison|Brown Eyed Girl
+1968|The Beatles|Hey Jude
 1969|The Beatles|Come Together|r
 1969|Shocking Blue|Venus|nr
 1969|The Jackson 5|I Want You Back|f
+1969|Creedence Clearwater Revival|Proud Mary|r
+1969|Neil Diamond|Sweet Caroline|f
 1970|Free|All Right Now|r
+1970|The Beatles|Let It Be
+1970|Black Sabbath|Paranoid|r
 1971|John Lennon|Imagine
+1971|Led Zeppelin|Stairway to Heaven|r
+1971|The Who|Baba O'Riley|r
 1972|Stevie Wonder|Superstition
 1972|Deep Purple|Smoke on the Water|r
+1972|David Bowie|Starman|r
 1973|Golden Earring|Radar Love|nr
+1973|Elton John|Crocodile Rock
+1973|Dolly Parton|Jolene
 1974|ABBA|Waterloo|f
 1974|George McCrae|Rock Your Baby|d
+1974|Carl Douglas|Kung Fu Fighting|fd
 1975|Queen|Bohemian Rhapsody|r
+1975|KC and The Sunshine Band|That's the Way (I Like It)|fd
 1976|ABBA|Dancing Queen|fd
 1976|Eagles|Hotel California|r
+1976|Boston|More Than a Feeling|r
 1977|Bee Gees|Stayin' Alive|fd
+1977|Fleetwood Mac|Dreams
+1977|David Bowie|Heroes|r
 1978|Village People|Y.M.C.A.|fd
 1978|Herman Brood|Saturday Night|nr
 1978|Gloria Gaynor|I Will Survive|fd
+1978|Earth, Wind & Fire|September|fd
+1978|Chic|Le Freak|fd
+1978|Queen|Don't Stop Me Now|fr
+1978|Luv'|Trojan Horse|nf
 1979|Michael Jackson|Don't Stop 'Til You Get Enough|d
 1979|Pink Floyd|Another Brick in the Wall|r
 1979|The Knack|My Sharona|r
+1979|The Police|Message in a Bottle|r
+1979|Sister Sledge|We Are Family|fd
 1980|AC/DC|Back in Black|r
+1980|Queen|Another One Bites the Dust|r
+1980|Diana Ross|Upside Down|d
 1981|Soft Cell|Tainted Love|d
 1981|Journey|Don't Stop Believin'|r
+1981|Kim Wilde|Kids in America
+1981|Golden Earring|Twilight Zone|nr
 1982|Toto|Africa
 1982|Survivor|Eye of the Tiger|r
 1982|Michael Jackson|Billie Jean|d
 1982|Doe Maar|Is dit alles|n
 1982|Het Goede Doel|België|n
+1982|Dexys Midnight Runners|Come On Eileen|f
 1983|The Police|Every Breath You Take
 1983|Cyndi Lauper|Girls Just Want to Have Fun|f
+1983|David Bowie|Let's Dance|d
 1984|Wham!|Wake Me Up Before You Go-Go|f
 1984|Frank Boeijen Groep|Zwart Wit|n
 1984|Klein Orkest|Over de muur|n
+1984|Van Halen|Jump|r
+1984|Prince|When Doves Cry
+1984|Alphaville|Big in Japan
 1985|a-ha|Take On Me|d
+1985|Tears for Fears|Everybody Wants to Rule the World
+1985|Simple Minds|Don't You (Forget About Me)|r
 1986|Bon Jovi|Livin' on a Prayer|rf
 1986|Europe|The Final Countdown|rf
 1987|Whitney Houston|I Wanna Dance with Somebody|fd
+1987|Rick Astley|Never Gonna Give You Up|d
+1987|Michael Jackson|Smooth Criminal|d
 1988|Guns N' Roses|Sweet Child o' Mine|r
 1989|Madonna|Like a Prayer
+1989|Technotronic|Pump Up the Jam|fd
 1990|MC Hammer|U Can't Touch This|f
+1990|Vanilla Ice|Ice Ice Baby|f
 1991|Nirvana|Smells Like Teen Spirit|r
+1991|R.E.M.|Losing My Religion
+1991|Metallica|Enter Sandman|r
 1992|Whigfield|Saturday Night|fd
 1992|Snap!|Rhythm Is a Dancer|d
+1992|Whitney Houston|I Will Always Love You
 1993|Haddaway|What Is Love|fd
 1993|2 Unlimited|No Limit|ndf
 1993|Corona|The Rhythm of the Night|d
+1993|4 Non Blondes|What's Up?|r
 1994|The Cranberries|Zombie|r
 1994|Marco Borsato|Dromen zijn bedrog|n
+1994|Mariah Carey|All I Want for Christmas Is You|f
 1995|Coolio|Gangsta's Paradise
 1995|Oasis|Wonderwall|r
 1995|Robert Miles|Children|d
 1995|Guus Meeuwis|Het is een nacht|nf
+1995|Guus Meeuwis|Per spoor|n
 1996|Spice Girls|Wannabe|f
+1996|Los del Río|Macarena|fd
+1996|BLØF|Liefs uit Londen|n
 1997|Aqua|Barbie Girl|fd
 1997|Anouk|Nobody's Wife|nr
+1997|Robbie Williams|Angels
+1997|Chumbawamba|Tubthumping|f
 1998|Cher|Believe|d
 1998|Eiffel 65|Blue (Da Ba Dee)|fd
 1998|Acda en de Munnik|Het regent zonnestralen|n
+1998|Britney Spears|...Baby One More Time
 1999|Vengaboys|We're Going to Ibiza|nfd
 1999|Lou Bega|Mambo No. 5|f
 1999|Darude|Sandstorm|d
+1999|Eiffel 65|Blue|d
+1999|Santana|Smooth
 2000|Britney Spears|Oops!... I Did It Again
 2000|Linkin Park|In the End|r
 2000|DJ Ötzi|Hey Baby|f
 2000|Anouk|Michel|n
+2000|Bon Jovi|It's My Life|r
+2000|Eminem|The Real Slim Shady
 2001|Kylie Minogue|Can't Get You Out of My Head|d
+2001|Shakira|Whenever, Wherever
 2002|Eminem|Lose Yourself
 2002|André Hazes|Bloed, zweet en tranen|nf
+2002|Las Ketchup|The Ketchup Song|f
 2003|OutKast|Hey Ya!|f
 2003|The White Stripes|Seven Nation Army|r
 2003|O-Zone|Dragostea din tei|fd
+2003|Beyoncé|Crazy in Love
 2004|The Killers|Mr. Brightside|r
+2004|Usher|Yeah!|d
 2005|Gorillaz|Feel Good Inc.
+2005|Kelly Clarkson|Since U Been Gone|r
 2006|Amy Winehouse|Rehab
 2006|Shakira|Hips Don't Lie|f
+2006|Snow Patrol|Chasing Cars
 2007|Rihanna|Umbrella
+2007|Mika|Grace Kelly
 2008|Lady Gaga|Just Dance|fd
 2008|Ilse DeLange|So Incredible|n
+2008|Lady Gaga|Poker Face|d
+2008|Katy Perry|I Kissed a Girl
+2008|Kings of Leon|Sex on Fire|r
+2008|Coldplay|Viva la Vida
 2009|Black Eyed Peas|I Gotta Feeling|fd
 2009|David Guetta|When Love Takes Over|d
 2009|Caro Emerald|A Night Like This|n
+2009|The Black Eyed Peas|I Gotta Feeling|fd
+2009|Lady Gaga|Bad Romance|d
 2010|Stromae|Alors on danse|d
+2010|Katy Perry|Firework
+2010|Bruno Mars|Just the Way You Are
 2011|Adele|Someone Like You
 2011|LMFAO|Party Rock Anthem|fd
+2011|Adele|Rolling in the Deep
+2011|Gotye|Somebody That I Used to Know
 2012|Carly Rae Jepsen|Call Me Maybe|f
 2012|PSY|Gangnam Style|fd
 2012|Swedish House Mafia|Don't You Worry Child|d
+2012|Macklemore & Ryan Lewis|Thrift Shop
 2013|Avicii|Wake Me Up|d
 2013|Pharrell Williams|Happy|f
 2013|Mr. Probz|Waves|n
 2013|Anouk|Birds|n
+2013|Daft Punk|Get Lucky|d
 2014|Mark Ronson|Uptown Funk|f
 2014|The Common Linnets|Calm After the Storm|n
+2014|Ed Sheeran|Thinking Out Loud
 2015|Justin Bieber|Sorry
 2015|Snollebollekes|Links rechts|nf
+2015|Adele|Hello
+2015|Major Lazer|Lean On|d
 2016|Calvin Harris|This Is What You Came For|d
+2016|The Chainsmokers|Closer|d
+2016|Kensington|Do I Ever|nr
 2017|Ed Sheeran|Shape of You
 2017|Luis Fonsi|Despacito|f
 2017|Imagine Dragons|Believer|r
+2017|Camila Cabello|Havana
+2018|Lady Gaga|Shallow
+2018|Marco Borsato|Hoe het danst|n
 2019|The Weeknd|Blinding Lights|d
 2019|Duncan Laurence|Arcade|n
 2019|Snelle|Reünie|n
+2019|Billie Eilish|bad guy
+2019|Lewis Capaldi|Someone You Loved
+2019|Tones And I|Dance Monkey|fd
 2020|Dua Lipa|Levitating|fd
 2020|Glass Animals|Heat Waves
+2020|Harry Styles|Watermelon Sugar
+2020|The Weeknd|Save Your Tears
 2021|Goldband|Noodgeval|nf
 2021|Måneskin|Zitti e buoni|r
 2021|The Kid LAROI|Stay
 2021|Elton John|Cold Heart|d
+2021|Olivia Rodrigo|drivers license
+2021|Ed Sheeran|Bad Habits|d
 2022|Harry Styles|As It Was
 2022|S10|De diepte|n
 2022|Rema|Calm Down|f
+2022|Lizzo|About Damn Time|fd
 2023|Miley Cyrus|Flowers
 2023|Tate McRae|Greedy|d
+2023|Dua Lipa|Dance the Night|d
 2024|Joost|Europapa|nfd
 2024|Sabrina Carpenter|Espresso
-2024|Benson Boone|Beautiful Things|r`);
+2024|Benson Boone|Beautiful Things|r
+2024|Billie Eilish|Birds of a Feather
+2024|Shaboozey|A Bar Song (Tipsy)`);
 const era=(a,b)=>SONGS.filter(s=>s.y>=a&&s.y<=b),tag=g=>SONGS.filter(s=>s.g.includes(g));
 const SETS={alles:['🌍 Alles',SONGS],j70:['🕺 Jaren 70',era(1970,1979)],j80:['📼 Jaren 80',era(1980,1989)],j90:['💿 Jaren 90',era(1990,1999)],j00:['📱 Jaren 00',era(2000,2009)],j10:['🎧 Jaren 10',era(2010,2019)],j20:['✨ Jaren 20',era(2020,2029)],nl:['🇳🇱 Nederlandse hits',tag('n')],feest:['🎉 Feestmuziek',tag('f')],rock:['🎸 Rock',tag('r')],dance:['🪩 Dance',tag('d')]};
 
@@ -249,6 +346,8 @@ const N=[0,1,2,3,4],LINES=N.flatMap(i=>[N.map(j=>i*5+j),N.map(j=>j*5+i)]).concat
 const lines=k=>LINES.filter(l=>l.every(i=>k[i].x)).length;
 // goal: 1 of 2 lijnen (ook diagonaal), 0 = volle kaart
 const bingo=(k,goal)=>goal?lines(k)>=goal:k.every(q=>q.x);
+// Nog precies één vakje nodig voor bingo
+const almost=(k,goal)=>!bingo(k,goal)&&k.some((q,i)=>!q.x&&bingo(k.map((c,j)=>j==i?{x:true}:c),goal));
 const grid=(k,pick,cls='')=>`<div class="grid ${cls}">${k.map((q,i)=>{const free=q.c<0,can=!free&&!q.x&&q.c===pick;return `<button class="cell${q.x&&!free?' x':''}${can?' pick':''}${pick!=null&&!can&&!q.x&&!free?' dim':''}" data-m="${i}" aria-label="${free?'gratis vakje':KIND[CATS[q.c]][1]+(q.x?', afgestreept':'')}" ${can?'':'disabled'} style="background:${free?'#fff':COL[q.c]}">${free?'⭐':q.x?'':ICON[q.c]}</button>`}).join('')}</div>`;
 function parseCSV(text){
  const rows=[];let row=[],f='',q=false;
@@ -615,7 +714,9 @@ function host(){
  const board=extra=>ranked().map((p,i)=>line(p,i,extra(p))).join('');
  const teamBoard=()=>opt.teams?`<div class="row">${teamList().sort((a,b)=>b.score-a.score).map(t=>`<div class="tile" style="border-color:${t.color}"><b>${t.ava}</b>Team ${t.name}<div class="pts">${t.score}</div></div>`).join('')}</div>`:'';
  const viz=()=>`<div class="viz" aria-hidden="true">${Array.from({length:24},(_,i)=>`<i style="background:${COL[i%5]};animation-delay:-${(i*.37)%1.1}s;animation-duration:${.4+(i*7%5)/10}s"></i>`).join('')}</div>`;
- const head=()=>`<div class="bar"><span class="logo" style="font-size:1.4em">Bas zijn Hitquiz</span><span class="badge">${MODES[opt.mode]}</span><span class="badge">Ronde ${round}${opt.rounds&&opt.mode!='bingo'?' / '+opt.rounds:''}</span>${R&&R.finale?'<span class="badge hot">🏆 FINALE: dubbele punten</span>':''}${bonus&&phase!='wheel'?`<span class="badge hot">${bonus.icon} ${bonus.text}</span>`:''}<span class="badge">Kamer ${code}</span></div>`;
+ const top=()=>`<div class="bar"><span class="logo" style="font-size:1.4em">Bas zijn Hitquiz</span><span class="badge">${MODES[opt.mode]}</span><span class="badge">Ronde ${round}${opt.rounds&&opt.mode!='bingo'?' / '+opt.rounds:''}</span>${R&&R.finale?'<span class="badge hot">🏆 FINALE: dubbele punten</span>':''}${bonus&&phase!='wheel'?`<span class="badge hot">${bonus.icon} ${bonus.text}</span>`:''}<span class="badge">Kamer ${code}</span></div>`;
+ const nearly=()=>{if(opt.mode!='bingo'||phase=='end')return'';const n=all().filter(p=>almost(p.card,opt.goal));return n.length?`<div class="row"><span class="badge hot">🔥 Bijna bingo! ${n.map(p=>p.ava+' '+esc(p.name)).join(' · ')}</span></div>`:''};
+ const head=()=>top()+nearly();
  function view(){
   if(phase=='lobby')return`${LOGO}<div class="row"><span class="badge hot">${MODES[opt.mode]}</span></div><div class="two"><section class="card"><h2>📱 Scan en doe mee</h2><div id="qr"></div><div class="code">${code}</div>${sound?'':'<button class="pink big" id="sound">🔊 Zet eerst het geluid aan</button>'}</section>
    <section class="card"><h2>Spelers (${all().filter(online).length})</h2>${P.size?`<div class="tiles">${all().map(tile).join('')}</div>${teamBoard()}<p>👑 ${boss()?esc(boss().name):'De host'} start het spel op de telefoon.</p>`:'<h1>👋</h1><p>Wie als eerste scant, is de host.</p>'}</section></div>`;
