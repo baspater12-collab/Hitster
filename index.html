@@ -1,0 +1,199 @@
+<!doctype html><html lang="nl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Jaartal</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:#231651;color:#fff8e7;font:500 clamp(18px,1.6vw,30px) "Bricolage Grotesque",sans-serif;text-align:center;padding:24px}
+h1{font-size:2.6em;margin:.2em}button,input{font:inherit;border:0;border-radius:12px;padding:14px 22px;margin:6px}
+button{background:#ffd23f;color:#231651;font-weight:800;cursor:pointer}button:focus-visible{outline:4px solid #fff}
+#qr{display:inline-block;background:#fff;padding:16px;border-radius:16px}
+.row{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:12px 0;align-items:center}
+.c{background:#ff5d8f;color:#231651;border-radius:10px;padding:8px 14px;font-weight:800}
+.tl{display:flex;flex-direction:column;max-width:420px;margin:auto}
+</style><body><main id="app"></main>
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>
+const SONGS=`1965|The Rolling Stones|Satisfaction
+1967|The Monkees|I'm a Believer
+1969|The Beatles|Come Together
+1971|John Lennon|Imagine
+1973|Stevie Wonder|Superstition
+1975|Queen|Bohemian Rhapsody
+1976|ABBA|Dancing Queen
+1977|Bee Gees|Stayin' Alive
+1978|Village People|Y.M.C.A.
+1979|Michael Jackson|Don't Stop 'Til You Get Enough
+1980|AC/DC|Back in Black
+1981|Soft Cell|Tainted Love
+1982|Toto|Africa
+1983|The Police|Every Breath You Take
+1984|Wham!|Wake Me Up Before You Go-Go
+1985|a-ha|Take On Me
+1986|Bon Jovi|Livin' on a Prayer
+1987|Whitney Houston|I Wanna Dance with Somebody
+1989|Madonna|Like a Prayer
+1990|MC Hammer|U Can't Touch This
+1991|Nirvana|Smells Like Teen Spirit
+1992|Whigfield|Saturday Night
+1994|The Cranberries|Zombie
+1995|Coolio|Gangsta's Paradise
+1996|Spice Girls|Wannabe
+1997|Aqua|Barbie Girl
+1998|Cher|Believe
+1999|Eiffel 65|Blue (Da Ba Dee)
+2000|Anouk|Michel
+2001|Kylie Minogue|Can't Get You Out of My Head
+2002|Eminem|Lose Yourself
+2003|OutKast|Hey Ya!
+2004|The Killers|Mr. Brightside
+2006|Amy Winehouse|Rehab
+2007|Rihanna|Umbrella
+2008|Lady Gaga|Just Dance
+2010|Stromae|Alors on danse
+2011|Adele|Someone Like You
+2012|Carly Rae Jepsen|Call Me Maybe
+2013|Avicii|Wake Me Up
+2014|Mark Ronson|Uptown Funk
+2015|Justin Bieber|Sorry
+2017|Ed Sheeran|Shape of You
+2019|The Weeknd|Blinding Lights
+2020|Dua Lipa|Levitating
+2022|Harry Styles|As It Was
+2023|Miley Cyrus|Flowers`.split('\n').map(l=>{const[y,a,t]=l.split('|');return{y:+y,a,t}});
+const $=id=>document.getElementById(id),app=$('app'),GOAL=10;
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const cards=t=>t.map(y=>`<span class="c">${y}</span>`).join('');
+const room=new URLSearchParams(location.search).get('room');
+room?player():host();
+
+const COL=['#ff5d8f','#ffd23f','#3bceac','#6cb4ff','#c792ff'],CAT=['Voor 2000, of 2000 en later?','Welk decennium?','Welk jaar? Max. 3 jaar ernaast','Wie is de artiest?','Wat is de titel?'];
+const newCard=()=>[0,1,2,3,4].flatMap(c=>[c,c,c,c,c]).sort(()=>Math.random()-.5).map(c=>({c,x:false}));
+const N=[0,1,2,3,4],LINES=N.flatMap(i=>[N.map(j=>i*5+j),N.map(j=>j*5+i)]).concat([N.map(i=>i*6),N.map(i=>i*4+4)]);
+const norm=x=>String(x).normalize('NFD').replace(/\(.*?\)|[\u0300-\u036f]/g,'').toLowerCase().replace(/^the /,'').replace(/[^a-z0-9]/g,'');
+const like=(g,t)=>{const a=norm(g),b=norm(t);return !!a&&(a==b||(a.length>3&&b.includes(a)))};
+const bingo=k=>LINES.some(l=>l.every(i=>k[i].x));
+const grid=(k,pick,size='min(16vw,76px)')=>`<div style="display:grid;grid-template-columns:repeat(5,${size});gap:6px;justify-content:center">${k.map((q,i)=>`<button data-m="${i}" ${!q.x&&q.c===pick?'':'disabled'} style="margin:0;padding:0;aspect-ratio:1;background:${COL[q.c]};opacity:${q.x||pick==null||q.c===pick?1:.3}">${q.x?'✕':''}</button>`).join('')}</div>`;
+function parseCSV(text){
+ const rows=[];let row=[],f='',q=false;
+ for(let i=0;i<text.length;i++){const ch=text[i];
+  if(q){if(ch!='"')f+=ch;else if(text[i+1]=='"'){f+='"';i++}else q=false}
+  else if(ch=='"')q=true;else if(ch==','){row.push(f);f=''}else if(ch=='\n'){row.push(f.replace(/\r$/,''));rows.push(row);row=[];f=''}else f+=ch}
+ if(f||row.length){row.push(f);rows.push(row)}
+ const h=(rows.shift()||[]).map(x=>x.replace(/^\uFEFF/,''));
+ const col=(...n)=>h.findIndex(x=>n.includes(x));
+ const T=col('Track Name'),A=col('Artist Name(s)','Artist Name'),D=col('Release Date','Album Release Date');
+ if(T<0||A<0||D<0)return[];
+ return rows.map(x=>({t:(x[T]||'').split(' - ')[0],a:(x[A]||'').split(/[;,]/)[0],y:parseInt(x[D])})).filter(x=>x.t&&x.a&&x.y>1900);
+}
+
+function host(){
+ const code=Math.random().toString(36).slice(2,7).toUpperCase(),P={},audio=new Audio();
+ let phase='lobby',deck=[],songs=SONGS,mode='tijd',cat=0,list='Standaardlijst',song,msg='Verbinden…';
+ const peer=new Peer('jaartal-'+code);
+ peer.on('open',()=>{msg='';draw()});
+ peer.on('error',e=>{msg='Verbindingsfout: '+e.type+'. Herlaad de pagina.';draw()});
+ peer.on('connection',c=>c.on('data',d=>{
+  if(d.join){const p=P[d.id]||(P[d.id]={name:String(d.join).slice(0,16),tl:[1960+Math.random()*60|0],g:null,card:newCard()});p.c=c;c.pid=d.id}
+  const p=P[c.pid];if(!p)return;
+  if(phase=='guess'&&d.round==song.t&&(mode=='bingo'&&cat>2?typeof d.g=='string':Number.isInteger(d.g)))p.g=typeof d.g=='string'?d.g.slice(0,60):d.g;
+  if(phase=='reveal'&&p.need&&Number.isInteger(d.m)){const q=p.card[d.m];if(q&&!q.x&&q.c===cat){q.x=true;p.need=false;if(bingo(p.card))phase='end'}}
+  sync();draw();
+  if(phase=='guess'&&Object.values(P).every(p=>p.g!==null))reveal();
+ }));
+ const sync=()=>Object.values(P).forEach(p=>p.c.open&&p.c.send({phase,tl:p.tl,g:p.g,round:song&&song.t,ok:p.ok,win:won(p),mode,cat,card:p.card,need:p.need}));
+ const won=p=>mode=='bingo'?bingo(p.card):p.tl.length>=GOAL;
+ const find=s=>new Promise(done=>{
+  const f='cb'+Date.now(),el=document.createElement('script');
+  const end=u=>{clearTimeout(to);window[f]=()=>{};el.remove();done(u)},to=setTimeout(end,8000);
+  window[f]=r=>end((r.results.find(x=>x.previewUrl&&x.artistName.toLowerCase().includes(s.a.toLowerCase()))||{}).previewUrl);
+  el.onerror=()=>end();
+  el.src=`https://itunes.apple.com/search?country=NL&entity=song&limit=10&term=${encodeURIComponent(s.a+' '+s.t)}&callback=${f}`;
+  document.body.append(el);
+ });
+ async function next(){
+  Object.values(P).forEach(p=>{if(p.need){const q=p.card.find(q=>!q.x&&q.c===cat);if(q)q.x=true;p.need=false}});
+  if(Object.values(P).some(won)){phase='end';sync();return draw()}
+  cat=Math.random()*5|0;
+  phase='load';draw();
+  let url;for(let i=0;i<5&&!url;i++){if(!deck.length)deck=[...songs].sort(()=>Math.random()-.5);song=deck.pop();url=await find(song)}
+  if(!url){phase='fail';return draw()}
+  Object.values(P).forEach(p=>{p.g=null;p.ok=null});
+  audio.src=url;audio.play().catch(()=>{});phase='guess';sync();draw();
+ }
+ const auto=p=>{const i=p.g,t=p.tl,y=song.y;if(i===null)return false;
+  if(mode=='tijd')return i>=0&&i<=t.length&&(i==0||t[i-1]<=y)&&(i==t.length||y<=t[i]);
+  return cat==0?i==+(y>=2000):cat==1?i==Math.floor(y/10)*10:cat==2?Math.abs(i-y)<=3:like(i,cat==3?song.a:song.t)};
+ const answer=p=>{const i=p.g,t=p.tl;if(i===null)return 'geen antwoord';
+  if(mode=='tijd')return i==0?'vóór '+t[0]:i>=t.length?'na '+t[t.length-1]:'tussen '+t[i-1]+' en '+t[i];
+  return esc(cat==0?(i?'2000 of later':'vóór 2000'):i)};
+ function reveal(){Object.values(P).forEach(p=>p.ok=auto(p));phase='judge';sync();draw()}
+ function confirm_(){
+  Object.values(P).forEach(p=>{if(mode=='bingo')p.need=p.ok&&p.card.some(q=>!q.x&&q.c===cat);else if(p.ok){p.tl.push(song.y);p.tl.sort((a,b)=>a-b)}});
+  phase=mode=='tijd'&&Object.values(P).some(won)?'end':'reveal';sync();draw();
+ }
+ function draw(){
+  const L=Object.values(P),url=location.href.split(/[?#]/)[0]+'?room='+code;
+  const board=L.map(p=>`<div class="row"><b>${esc(p.name)}</b>${phase=='guess'?(p.g===null?'denkt na…':'heeft gekozen'):mode=='bingo'?(phase=='lobby'?'doet mee':grid(p.card,null,'26px')):cards(p.tl)}${phase=='reveal'||phase=='end'?(p.ok?' ✅':' ❌'):''}</div>`).join('');
+  let h='<h1>Jaartal</h1>'+msg;
+  const judge=Object.entries(P).map(([k,p])=>`<div class="row"><b>${esc(p.name)}</b><span>${phase=='judge'?answer(p):''}</span><button data-j="${esc(k)}">${p.ok?'✅ Goed':'❌ Fout'}</button></div>`).join('');
+  if(phase=='lobby')h+=`<p>Scan om mee te doen</p><div id="qr"></div><p>Kamer ${code}</p><div class="row"><button id="mt">${mode=='tijd'?'✔ ':''}Tijdlijn</button><button id="mb">${mode=='bingo'?'✔ ':''}Bingo</button></div><p>${esc(list)}: ${songs.length} nummers</p><label>Eigen playlist (CSV van exportify.net) <input type="file" id="csv" accept=".csv"></label><br>${board}${L.length?'<button id="go">Start het spel</button>':''}`;
+  if(phase=='load')h+='<p>Nummer zoeken…</p>';
+  if(phase=='fail')h+='<p>Geen muziek gevonden. Controleer het internet.</p><button id="go">Opnieuw proberen</button>';
+  if(phase=='guess')h+=`<h1 style="color:${mode=='bingo'?COL[cat]:'inherit'}">🎵 ${mode=='bingo'?CAT[cat]:'Uit welk jaar?'}</h1><button id="again">Speel opnieuw</button><button id="show">Onthul</button><button id="go">Sla over</button>${board}`;
+  if(phase=='judge')h+=`<h1>${esc(song.a)}: ${esc(song.t)}</h1><label>Jaar <input id="yr" type="number" value="${song.y}" style="width:6em"></label><p>Tik op een beoordeling om die te wijzigen.</p>${judge}<button id="done">Bevestig</button>`;
+  if(phase=='reveal'||phase=='end')h+=`<h1>${song.y}</h1><p>${esc(song.a)}: ${esc(song.t)}</p>${board}`+(phase=='end'?`<h1>🏆 ${L.filter(won).map(p=>esc(p.name)).join(' en ')} wint!</h1><button onclick="location.reload()">Nieuw spel</button>`:'<button id="go">Volgende nummer</button>');
+  app.innerHTML=h;
+  if($('qr'))new QRCode($('qr'),{text:url,width:280,height:280});
+  if($('mt'))$('mt').onclick=()=>{mode='tijd';draw()};
+  if($('mb'))$('mb').onclick=()=>{mode='bingo';draw()};
+  if($('csv'))$('csv').onchange=async e=>{const file=e.target.files[0];if(!file)return;const l=parseCSV(await file.text());if(l.length){songs=l;deck=[];list=file.name;msg=''}else msg='Geen nummers gevonden. Gebruik een CSV van Exportify.';draw()};
+  app.querySelectorAll('[data-j]').forEach(b=>b.onclick=()=>{const p=P[b.dataset.j];p.ok=!p.ok;draw()});
+  if($('done'))$('done').onclick=confirm_;
+  if($('yr'))$('yr').onchange=e=>{const v=parseInt(e.target.value);if(v>1900){song.y=v;reveal()}};
+  if($('go'))$('go').onclick=()=>{audio.play().catch(()=>{});next()};
+  if($('again'))$('again').onclick=()=>{audio.currentTime=0;audio.play()};
+  if($('show'))$('show').onclick=reveal;
+ }
+ draw();
+}
+
+function player(){
+ let id,name='',conn,s,last;
+ try{id=localStorage.jid||(localStorage.jid=Math.random().toString(36).slice(2));name=localStorage.jname||''}catch(e){id=Math.random().toString(36).slice(2)}
+ app.innerHTML=`<h1>Jaartal</h1><input id="n" maxlength="16" placeholder="Je naam" value="${esc(name)}"><button id="j">Doe mee</button>`;
+ $('j').onclick=()=>{
+  name=$('n').value.trim();if(!name)return;try{localStorage.jname=name}catch(e){}
+  app.innerHTML='<p>Verbinden…</p>';
+  const peer=new Peer();
+  const lost=()=>{app.innerHTML='<p>Verbinding kwijt.</p><button onclick="location.reload()">Opnieuw verbinden</button>'};
+  peer.on('error',lost);
+  peer.on('open',()=>{conn=peer.connect('jaartal-'+room);conn.on('open',()=>conn.send({join:name,id}));conn.on('data',d=>{const j=JSON.stringify(d);if(j!==last){last=j;s=d;draw()}});conn.on('close',lost)});
+ };
+ function draw(){
+  let h=`<h1>${esc(name)}</h1>`;
+  if(s.mode=='bingo'&&s.phase!='lobby'){
+   const send=g=>conn.send({g,round:s.round});
+   if(s.phase=='judge'){app.innerHTML=h+'<p>De host kijkt na…</p>'+grid(s.card,null);return}
+   if(s.phase=='guess'){
+    const opt=s.cat==0?[[0,'Vóór 2000'],[1,'2000 of later']]:s.cat==1?[1950,1960,1970,1980,1990,2000,2010,2020].map(d=>[d,d+'-'+(d+9)]):null;
+    h+=`<p style="color:${COL[s.cat]}">${CAT[s.cat]}</p>`+(opt?opt.map(([v,l])=>`<button data-g="${v}">${s.g===v?'✔ ':''}${l}</button>`).join(''):`<input id="y" ${s.cat==2?'type="number" placeholder="Jaar"':'placeholder="Jouw antwoord" autocomplete="off"'} value="${esc(s.g??'')}"><button id="ok">Verstuur</button>${s.g!=null?'<p>Verstuurd ✔</p>':''}`);
+   }else h+=`<p>${s.win?'🏆 BINGO!':s.need?'Goed! Tik een vakje af':s.ok?'Goed! ✅':'Helaas ❌'}</p>`;
+   app.innerHTML=h+'<br>'+grid(s.card,s.need?s.cat:null);
+   app.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>send(+b.dataset.g));
+   if($('ok'))$('ok').onclick=()=>{const v=s.cat==2?parseInt($('y').value):$('y').value.trim();if(v)send(v)};
+   app.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>conn.send({m:+b.dataset.m}));
+   return;
+  }
+  if(s.phase=='judge'){app.innerHTML=h+'<p>De host kijkt na…</p>';return}
+  if(s.phase=='guess'){
+   h+='<p>Waar hoort dit nummer?</p><div class="tl">';
+   for(let i=0;i<=s.tl.length;i++){
+    const label=i==0?'Vóór '+s.tl[0]:i==s.tl.length?'Na '+s.tl[i-1]:`Tussen ${s.tl[i-1]} en ${s.tl[i]}`;
+    h+=`<button data-i="${i}">${s.g===i?'✔ ':''}${label}</button>`;
+   }
+   h+='</div>';
+  }else h+=`<p>${s.phase=='lobby'?'Je doet mee. Kijk naar de tv.':s.ok===true?'Goed! ✅':s.ok===false?'Helaas ❌':'Kijk naar de tv.'}</p>${s.win?'<h1>🏆 Gewonnen!</h1>':''}<div class="row">${cards(s.tl)}</div>`;
+  app.innerHTML=h;
+  app.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>conn.send({g:+b.dataset.i,round:s.round}));
+ }
+}
+</script></body></html>
