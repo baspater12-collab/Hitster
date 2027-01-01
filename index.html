@@ -584,9 +584,16 @@ function host(){
  function float(e,name){const s=document.createElement('span');s.className='float';s.textContent=e;s.title=name;s.style.left=5+Math.random()*85+'vw';document.body.append(s);setTimeout(()=>s.remove(),3600)}
 
  /* ----- Vragen en antwoorden ----- */
- function makeRound(){
+ // Eerlijk rouleren: elke categorie komt een keer aan de beurt voor er een terugkomt, nooit twee keer achter elkaar
+let bag=[],bagOf='',lastKind='';
+function nextKind(list){
+  if(bagOf!==list.join()){bagOf=list.join();bag=[]}
+  if(!bag.length){bag=shuffle([...list]);if(bag[bag.length-1]===lastKind)bag.unshift(bag.pop())}
+  return lastKind=bag.pop();
+}
+function makeRound(){
   const m=opt.mode,list=songs(),decs=[...new Set(list.map(s=>Math.floor(s.y/10)*10))].sort();
-  const kind=m=='tijd'?'tl':m=='artiest'?'artist':m=='titel'?'title':m=='jaar'?'year':rand(m=='bingo'?CATS:m=='speed'?['artist','title','year','dec']:m=='duel'?['artist','title','year']:['tl','era','dec','year','artist','title']);
+  const kind=m=='tijd'?'tl':m=='artiest'?'artist':m=='titel'?'title':m=='jaar'?'year':nextKind(m=='bingo'?CATS:m=='speed'?['artist','title','year','dec']:m=='duel'?['artist','title','year']:['tl','era','dec','year','artist','title']);
   const r={n:(R?R.n:0)+1,kind,icon:KIND[kind][0],label:KIND[kind][1],cat:CATS.indexOf(kind),options:null,input:'choice',start:0,last:false,mult:1,speed:m=='speed'||m=='duel',finale:false,who:[]};
   const y=song.y;
   if(kind=='era'){if(decs.length==1){r.label='Even of oneven jaar?';r.options=[[0,'Even'],[1,'Oneven']];r.good=y%2}else{r.options=[[0,'Vóór 2000'],[1,'2000 of later']];r.good=+(y>=2000)}}
