@@ -231,6 +231,7 @@ const SONGS=parseList(`
 1995|Guus Meeuwis|Het is een nacht|nf
 1995|Guus Meeuwis|Per spoor|n
 1995|2Pac|California Love|h
+1995|Extince|Spraakwater|nh
 1996|Spice Girls|Wannabe|f
 1996|Los del Río|Macarena|fd
 1996|BLØF|Liefs uit Londen|n
@@ -254,6 +255,7 @@ const SONGS=parseList(`
 1999|Dr. Dre|Still D.R.E.|h
 1999|Eminem|My Name Is|h
 1999|Abel|Onderweg|n
+1999|Def Rhymz|Doekoe|nh
 2000|Britney Spears|Oops!... I Did It Again
 2000|Linkin Park|In the End|r
 2000|DJ Ötzi|Hey Baby|f
@@ -263,10 +265,12 @@ const SONGS=parseList(`
 2000|OutKast|Ms. Jackson|h
 2001|Kylie Minogue|Can't Get You Out of My Head|d
 2001|Shakira|Whenever, Wherever
+2001|Def Rhymz|Schudden|nh
 2002|Eminem|Lose Yourself|h
 2002|André Hazes|Bloed, zweet en tranen|nf
 2002|Las Ketchup|The Ketchup Song|f
 2002|Nelly|Hot in Herre|h
+2002|Brainpower|Dansplaat|nh
 2003|OutKast|Hey Ya!|fh
 2003|The White Stripes|Seven Nation Army|r
 2003|O-Zone|Dragostea din tei|fd
@@ -276,12 +280,15 @@ const SONGS=parseList(`
 2004|The Killers|Mr. Brightside|r
 2004|Usher|Yeah!|d
 2004|Snoop Dogg|Drop It Like It's Hot|h
-2004|Ali B|Wat zou je doen|n
+2004|Ali B|Wat zou je doen|nh
 2004|Marco Borsato|Afscheid nemen bestaat niet|n
+2004|Ali B|Leipe Mocro Flavour|nh
+2004|Lange Frans & Baas B|Zinloos|nh
 2005|Gorillaz|Feel Good Inc.
 2005|Kelly Clarkson|Since U Been Gone|r
 2005|Kanye West|Gold Digger|h
-2005|Lange Frans & Baas B|Het land van|n
+2005|Lange Frans & Baas B|Het land van|nh
+2005|De Jeugd van Tegenwoordig|Watskeburt?!|nh
 2006|Amy Winehouse|Rehab
 2006|Shakira|Hips Don't Lie|f
 2006|Snow Patrol|Chasing Cars
@@ -303,6 +310,7 @@ const SONGS=parseList(`
 2009|Lady Gaga|Bad Romance|d
 2009|Jay-Z|Empire State of Mind|h
 2009|Nick & Simon|Pak maar m'n hand|n
+2009|The Opposites|Broodje Bakpao|nh
 2010|Stromae|Alors on danse|d
 2010|Katy Perry|Firework
 2010|Bruno Mars|Just the Way You Are
@@ -315,11 +323,13 @@ const SONGS=parseList(`
 2012|PSY|Gangnam Style|fd
 2012|Swedish House Mafia|Don't You Worry Child|d
 2012|Macklemore & Ryan Lewis|Thrift Shop|h
+2012|Gers Pardoel|Bagagedrager|nh
 2013|Avicii|Wake Me Up|d
 2013|Pharrell Williams|Happy|f
 2013|Mr. Probz|Waves|n
 2013|Anouk|Birds|n
 2013|Daft Punk|Get Lucky|d
+2013|The Opposites|Slapeloze Nachten|nh
 2014|Kensington|Streets|n
 2014|Chef'Special|In Your Arms|n
 2014|Mark Ronson|Uptown Funk|f
@@ -336,11 +346,14 @@ const SONGS=parseList(`
 2016|Calvin Harris|This Is What You Came For|d
 2016|The Chainsmokers|Closer|d
 2016|Kensington|Do I Ever|nr
+2016|Broederliefde|Jungle|nh
+2016|Boef|Habiba|nh
 2017|Ed Sheeran|Shape of You
 2017|Luis Fonsi|Despacito|f
 2017|Imagine Dragons|Believer|r
 2017|Camila Cabello|Havana
 2017|Kendrick Lamar|HUMBLE.|h
+2017|Ronnie Flex|Blijf Bij Mij|nh
 2018|Davina Michelle|Duurt te lang|n
 2018|Lady Gaga|Shallow
 2018|Marco Borsato|Hoe het danst|n
@@ -390,6 +403,7 @@ const SONGS=parseList(`
 2024|Gigi Perez|Sailor Song
 2024|Sombr|back to friends
 2024|Roxy Dekker|Sugardaddy|n
+2024|Jonna Fraser|Tuesday|nh
 2025|Alex Warren|Ordinary
 2025|HUNTR/X|Golden|f
 2025|Olivia Dean|Man I Need
@@ -412,6 +426,7 @@ const SONGS=parseList(`
 2025|Tate McRae|Sports Car|d
 2025|Lorde|What Was That
 2025|Ed Sheeran|Azizam|f
+2025|Frenna|ZaaZaa|nh
 2026|Bruno Mars|I Just Might|f
 2026|Bruno Mars|Risk It All
 2026|Harry Styles|Aperture|d
@@ -422,9 +437,14 @@ const SONGS=parseList(`
 2026|Shakira|Dai Dai|f
 2026|BTS|SWIM
 2026|Kensington|Stay|nr
-2026|Robert van Hemert|Moët Dat Nou|nf`);
+2026|Robert van Hemert|Moët Dat Nou|nf
+2026|Qlas|Waar Was Je?|nh
+2026|Lil Kleine|Lekker Voor Je|nh
+2026|Lil Kleine|Lijntje|nh
+2026|Ronnie Flex|Schijn Je Licht Op Mij|nh
+2026|Qlas|100 Tranen|nh`);
 const era=(a,b)=>SONGS.filter(s=>s.y>=a&&s.y<=b),tag=g=>SONGS.filter(s=>s.g.includes(g));
-const SETS={alles:['🌍 Alles',SONGS],j70:['🕺 Jaren 70',era(1970,1979)],j80:['📼 Jaren 80',era(1980,1989)],j90:['💿 Jaren 90',era(1990,1999)],j00:['📱 Jaren 00',era(2000,2009)],j10:['🎧 Jaren 10',era(2010,2019)],j20:['✨ Jaren 20',era(2020,2029)],nieuw:['🔥 Van nu (2024–2026)',era(2024,2029)],nl:['🇳🇱 Nederlandse hits',tag('n')],hiphop:['🎤 Hiphop',tag('h')],feest:['🎉 Feestmuziek',tag('f')],rock:['🎸 Rock',tag('r')],dance:['🪩 Dance',tag('d')]};
+const SETS={alles:['🌍 Alles',SONGS],j70:['🕺 Jaren 70',era(1970,1979)],j80:['📼 Jaren 80',era(1980,1989)],j90:['💿 Jaren 90',era(1990,1999)],j00:['📱 Jaren 00',era(2000,2009)],j10:['🎧 Jaren 10',era(2010,2019)],j20:['✨ Jaren 20',era(2020,2029)],nieuw:['🔥 Van nu (2024–2026)',era(2024,2029)],nl:['🇳🇱 Nederlandse hits',tag('n')],hiphop:['🎤 Hiphop',tag('h')],nlhiphop:['🎙️ Nederhop',SONGS.filter(x=>x.g.includes('n')&&x.g.includes('h'))],feest:['🎉 Feestmuziek',tag('f')],rock:['🎸 Rock',tag('r')],dance:['🪩 Dance',tag('d')]};
 
 /* ---------- Spelregels ---------- */
 const MODES={tijd:'📅 Tijdlijn',bingo:'🎱 Muziekbingo',artiest:'🎤 Raad de artiest',titel:'🎵 Raad de titel',jaar:'🔢 Raad het jaar',speed:'⚡ Speedronde',party:'🎲 Party Mix',duel:'🥊 Duel'};
