@@ -658,12 +658,12 @@ function host(){
   audio.play().then(()=>{if(blocked){blocked=false;update()}}).catch(()=>{blocked=true;update()});
   clear('clip');if(opt.clip)later('clip',opt.clip*1000,()=>audio.pause());
  }
- // Heeft iedereen iets ingevuld, dan klinkt er een signaal; de host klikt zelf door
- let allIn=0;
+ // Heeft iedereen iets ingevuld, dan 3 seconden aftellen; aanpassen kan tot de onthulling
  function countdown(){
   const here=all().filter(p=>inRound(p)&&online(p));
-  if(phase!='guess'||allIn===R.n||!here.length||here.some(p=>p.ans===null))return;
-  allIn=R.n;sfx.tick();
+  if(phase!='guess'||countEnds||!here.length||here.some(p=>p.ans===null))return;
+  countEnds=Date.now()+3000;later('count',3000,reveal);
+  [0,1,2].forEach(i=>setTimeout(()=>{if(countEnds)sfx.tick()},i*1000));
  }
  const missing=()=>phase=='guess'?all().filter(p=>inRound(p)&&p.ans===null):phase=='reveal'?all().filter(p=>p.need):[];
  const names=l=>l.map(p=>p.ava+' '+esc(p.name)).join(' · ');
@@ -823,7 +823,7 @@ function host(){
    return`${head()}<h1 style="color:${R.cat>=0&&opt.mode=='bingo'?COL[R.cat]:'#fff'}">${R.icon} ${R.label}</h1>${opt.mode=='duel'?`<h2>${play_.map(p=>p.ava+' '+esc(p.name)).join(' 🥊 ')}</h2>`:''}${viz()}
     ${countEnds?`<div class="soon">Onthullen over <span id="soon"></span></div>`:opt.time?'<div class="ring" id="ring"><b><span id="time"></span></b></div>':''}
     ${blocked?'<p>De browser blokkeert het geluid.</p><button id="unblock">▶ Speel af</button>':''}
-    <h3>${n} van ${play_.length} ${n==1?'heeft':'hebben'} geantwoord</h3>${missing().length?`<p>⏳ Nog invullen: ${names(missing())}</p>`:'<h2>✅ Iedereen heeft ingevuld. De host klikt door.</h2>'}<div class="tiles">${play_.map(tile).join('')}</div>`;
+    <h3>${n} van ${play_.length} ${n==1?'heeft':'hebben'} geantwoord</h3>${missing().length?`<p>⏳ Nog invullen: ${names(missing())}</p>`:'<h2>✅ Iedereen heeft ingevuld!</h2>'}<div class="tiles">${play_.map(tile).join('')}</div>`;
   }
   if(phase=='judge')return`${head()}<h1>🧐 De host kijkt na…</h1><h2>${esc(song.a)}: ${esc(song.t)} (${song.y})</h2>${all().filter(inRound).map(p=>`<div class="line"><span>${p.ava}</span><span class="name">${esc(p.name)}</span><span>${esc(p.said||'')}</span><span>${p.ok?'✅':'❌'}</span></div>`).join('')}`;
   if(phase=='reveal')return`${head()}${flash?`<h2>${esc(flash)}</h2>`:''}<div class="two"><section>${song.art?`<img class="art" src="${esc(song.art)}" alt="Albumhoes">`:'<h1>💿</h1>'}<div class="year">${song.y}</div><h2>${esc(song.t)}</h2><h3>${esc(song.a)}</h3></section>
@@ -993,7 +993,7 @@ function player(){
   const rows=()=>`${c.judge.map(p=>`<div class="line"><span>${p.ava}</span><span class="name">${esc(p.name)}</span><span>${esc(p.answer)}</span><button data-toggle="${esc(p.id)}">${p.ok?'✅ Goed':'❌ Fout'}</button></div>`).join('')}`;
   if(c.judge&&s.phase=='judge')h+=`<h3>${esc(c.song.a)}: ${esc(c.song.t)}</h3><label>Jaar <input id="h_year" type="number" value="${c.song.y}" style="width:6em"></label>${rows()}${btn('done','✔ Goedkeuren en tonen','pink big')}`;
   if(c.judge&&s.phase=='reveal')h+=`<h3>Klopt er iets niet? Tik om aan te passen</h3>${rows()}`;
-  if(s.phase=='guess')h+=c.missing.length?`<p>⏳ Nog invullen: ${c.missing.map(esc).join(' · ')}</p>`:'<p class="badge hot">✅ Iedereen heeft ingevuld. Tik op Onthul.</p>';
+  if(s.phase=='guess')h+=c.missing.length?`<p>⏳ Nog invullen: ${c.missing.map(esc).join(' · ')}</p>`:'<p class="badge hot">✅ Iedereen heeft ingevuld!</p>';
   if(s.phase=='reveal'&&c.missing.length)h+=`<p class="badge hot">⏳ Nog een vakje kiezen: ${c.missing.map(esc).join(' · ')}</p>`;
   if(s.phase=='reveal')h+=btn('next',s.last?'🏆 Naar de uitslag':'▶ Volgende ronde','pink big')+btn('again','🔁 Nog eens horen','alt');
   if(s.phase=='fail')h+=btn('next','Opnieuw proberen','pink');
