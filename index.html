@@ -97,6 +97,7 @@ summary{cursor:pointer;font-weight:800;padding:6px}
 <main id="app"></main>
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/mqtt@4.3.8/dist/mqtt.min.js"></script>
 <script>
 'use strict';
 /* ---------- Muziek: jaar|artiest|titel|labels (n=Nederlands, f=feest, r=rock, d=dance) ---------- */
@@ -433,9 +434,25 @@ function host(){
 
  /* ----- Verbinding ----- */
  let tries=0;
+ let relayed=false;const links=new Map();
+ function relay(){
+  if(relayed||!window.mqtt)return;relayed=true;
+  RELAYS.forEach((url,n)=>{
+   const m=mqtt.connect(url,{reconnectPeriod:3000,connectTimeout:8000});
+   m.on('connect',()=>m.subscribe(topic(code,'tv')));
+   m.on('message',(_,buf)=>{
+    let x;try{x=JSON.parse(buf.toString())}catch(e){return}
+    if(!x||!x.d||!/^[a-z0-9]{4,20}$/.test(x.from))return;
+    const k=n+x.from;let c=links.get(k);
+    if(!c){if(links.size>300)links.clear();c={relay:true,open:true,send:d=>m.publish(topic(code,x.from),JSON.stringify(d)),close(){this.open=false;links.delete(k)}};links.set(k,c)}
+    receive(c,x.d);
+   });
+   m.on('error',()=>{});
+  });
+ }
  function open(){
   peer=new Peer('bzhq-'+code);
-  peer.on('open',()=>{tries=0;notice='';draw()});
+  peer.on('open',()=>{tries=0;notice='';relay();draw()});
   peer.on('disconnected',()=>later('signal',2000,()=>{if(!peer.destroyed)peer.reconnect()}));
   peer.on('error',e=>{
    if(e.type=='unavailable-id'){ // na herladen is de oude code soms nog even bezet
@@ -715,7 +732,7 @@ function host(){
   if(c=='team'&&opt.teams){const p=P.get(d.id);if(p){p.team=(p.team+1)%opt.teams;update()}}
   if(c=='lobby')lobby();
   if(c=='rematch'&&phase=='end'){lobby();start()}
-  if(c=='sptoken'&&typeof d.rt=='string'&&typeof d.at=='string'){sp={rt:d.rt,at:d.at,exp:+d.exp||0,dev:sp.dev,devName:sp.devName};spSave();spDevices();update()}
+  if(c=='sptoken'&&!boss().c.relay&&typeof d.rt=='string'&&typeof d.at=='string'){sp={rt:d.rt,at:d.at,exp:+d.exp||0,dev:sp.dev,devName:sp.devName};spSave();spDevices();update()}
   if(c=='sprefresh'&&sp.rt)spDevices();
   if(c=='spdev'){const x=spList.find(v=>v.id===d.id);sp.dev=x?x.id:'';sp.devName=x?x.name:'';spSave();update()}
   if(c=='spoff'){stop();sp={};spList=[];spMsg='';spSave();update()}
@@ -832,7 +849,7 @@ function host(){
 function player(){
  let id=store('bzh-id');if(!id){id=Math.random().toString(36).slice(2)+Date.now().toString(36);store('bzh-id',id)}
  let name=store('bzh-name')||'',ava=AVA.includes(store('bzh-ava'))?store('bzh-ava'):rand(AVA);
- let peer,conn,s=null,last='',heard=0,joined=false,kicked=false,retry=0,deadline=0,revealAt=0;
+ let peer,conn,mq,useRelay=false,relayNr=0,fallback=0,s=null,last='',heard=0,joined=false,kicked=false,retry=0,deadline=0,revealAt=0;
  let round=0,pick=null,armed=false,stealing=false,openLobby=true,openGame=false,lastKey='',cheered='';
  let stage=0,failed=false,problem='',shown=0;
  function form(){
@@ -857,17 +874,33 @@ function player(){
  function connected(){clearTimeout(shown);shown=0;$('status')?.remove()}
  function quit(){
   send({t:'leave'});joined=false;kicked=true;clearTimeout(retry);connected();banner('');store('bzh-in','');
-  setTimeout(()=>peer&&peer.destroy(),300);
+  setTimeout(()=>{peer&&peer.destroy();mq&&mq.end()},300);
   app.innerHTML=`${LOGO}<h2>👋 Je hebt kamer ${esc(room)} verlaten.</h2><button class="pink big" id="back">Toch weer meedoen</button>`;
   $('back').onclick=()=>location.reload();
  }
  function banner(text){let b=$('banner');if(!text)return b&&b.remove();if(!b){b=document.createElement('div');b.id='banner';b.className='banner';document.body.append(b)}b.textContent=text}
+ function viaRelay(){
+  clearTimeout(retry);retry=0;clearTimeout(fallback);if(kicked||!window.mqtt)return;
+  useRelay=true;
+  const old=peer;peer=null;if(old)old.destroy();if(mq)mq.end(true);
+  const sid=Math.random().toString(36).slice(2,12);
+  const m=mq=mqtt.connect(RELAYS[relayNr++%RELAYS.length],{reconnectPeriod:0,connectTimeout:8000});
+  heard=Date.now();stage=1;failed=false;problem='';if($('status'))status();
+  const c=conn={relay:true,open:false,send:d=>m.publish(topic(room,'tv'),JSON.stringify({from:sid,d}))};
+  const down=()=>{if(m!==mq||retry||kicked)return;c.open=false;retry=setTimeout(connect,2000)};
+  m.on('connect',()=>m.subscribe(topic(room,sid),err=>{if(m!==mq)return;if(err)return down();c.open=true;stage=2;if($('status'))status();c.send({t:'join',id,name,ava})}));
+  m.on('message',(_,buf)=>{if(m!==mq)return;let d;try{d=JSON.parse(buf.toString())}catch(e){return}receive(d)});
+  m.on('close',down);m.on('error',()=>{});
+ }
  function connect(){
-  clearTimeout(retry);retry=0;if(kicked)return;
+  clearTimeout(retry);retry=0;clearTimeout(fallback);if(kicked)return;
+  if(useRelay)return viaRelay();
+  fallback=setTimeout(()=>{if(!kicked&&!(conn&&conn.open&&stage==3))viaRelay()},7000);
   if(peer)peer.destroy();
   heard=Date.now();stage=0;
   const me=peer=new Peer();
   const lost=e=>{if(me!==peer||retry||kicked)return;
+   if((!e||e.type!='peer-unavailable')&&stage<3&&window.mqtt)return viaRelay();
    failed=true;problem=e&&e.type=='peer-unavailable'?`Er is geen kamer met code ${room}. Staat het grote scherm nog aan?`:'De verbinding is weggevallen. We blijven proberen.';
    retry=setTimeout(connect,2000);
    if($('status'))status();else{banner('📡 Verbinding herstellen…');if(!shown)shown=setTimeout(()=>{banner('');status()},4000)}};
@@ -880,7 +913,7 @@ function player(){
  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&joined&&!kicked&&Date.now()-heard>6000)connect()});
  function receive(d){
   heard=Date.now();banner('');
-  if(d.t=='kick'){connected();store('bzh-in','');kicked=true;peer.destroy();app.innerHTML=`${LOGO}<h2>👋 De host heeft je verwijderd.</h2>`;return}
+  if(d.t=='kick'){connected();store('bzh-in','');kicked=true;clearTimeout(fallback);peer&&peer.destroy();mq&&mq.end();app.innerHTML=`${LOGO}<h2>👋 De host heeft je verwijderd.</h2>`;return}
   if(d.t!='s')return;
   stage=3;failed=false;problem='';const wasAway=!!$('status');connected();
   const v=d.v;
@@ -890,7 +923,7 @@ function player(){
   if(v.r!==round){round=v.r;pick=null;armed=false;stealing=false}
   last=j;s=v;draw();
   // Net ingelogd bij Spotify: de sleutel naar het grote scherm sturen
-  if(s.ctl){let t;try{t=JSON.parse(store('bzh-sp-pending'))}catch(e){}if(t&&t.room===room){store('bzh-sp-pending','');cmd('sptoken',t)}}
+  if(s.ctl){let t;try{t=JSON.parse(store('bzh-sp-pending'))}catch(e){}if(t&&t.room===room&&!conn.relay){store('bzh-sp-pending','');cmd('sptoken',t)}}
  }
  setInterval(()=>{const n=t=>Math.max(0,Math.ceil((t-Date.now())/1000));if($('time'))$('time').textContent=n(deadline);if($('soon'))$('soon').textContent=Math.max(1,n(revealAt))},200);
  const joker=(j,extra)=>send({t:'joker',r:s.r,j,...extra});
@@ -1006,6 +1039,11 @@ function player(){
  // Na herladen ga je vanzelf verder in dezelfde kamer
  if(name&&store('bzh-in')===room)enter();else form();
 }
+/* ---------- Omweg voor telefoons die niet rechtstreeks kunnen verbinden ----------
+   Berichten lopen dan via een gratis openbare MQTT-server. Nooit de Spotify-sleutel. */
+const RELAYS=['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt'];
+const topic=(room,x)=>`baszijnhitquiz/v1/${room}/${x}`;
+
 /* ---------- Spotify ---------- */
 const SP_ID='821cc5ccab094b5f93b4895d98faad94'; // Client ID is openbaar; er staat geen geheim in deze code
 const SP_BACK='https://baspater12-collab.github.io/Hitster/';
