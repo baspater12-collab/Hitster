@@ -818,9 +818,10 @@ function host(){
   else if(!Object.hasOwn(ALLOWED,k)||!ALLOWED[k].includes(v))return;
   opt[k]=v;
   if(k=='clip'&&['guess','judge','reveal'].includes(phase))clipTimer();
-  if(k=='level')all().forEach(p=>p.jok=jokers());
+  if(k=='level'||(k=='jokers'&&v))all().forEach(p=>p.jok=jokers());
   if(k=='teams')balance();
   if(k=='next'&&v=='manual'){clear('auto');nextAt=0}
+  if(k=='next'&&v=='auto'&&phase=='reveal'&&!choosing()){const ms=opt.mode=='bingo'?12000:9000;nextAt=Date.now()+ms;later('auto',ms,next)}
   update();
  }
  function command(d){
@@ -1008,7 +1009,7 @@ function player(){
  let id=store('bzh-id');if(!id){id=Math.random().toString(36).slice(2)+Date.now().toString(36);store('bzh-id',id)}
  let name=store('bzh-name')||'',ava=AVA.includes(store('bzh-ava'))?store('bzh-ava'):rand(AVA);
  let peer,conn,mq,useRelay=false,relayNr=0,fallback=0,s=null,last='',heard=0,joined=false,kicked=false,retry=0,deadline=0,revealAt=0;
- let round=0,sel=null,pick=null,armed=false,stealing=false,openLobby=true,openGame=false,lastKey='',cheered='';
+ let round=0,sel=null,pick=null,armed=false,stealing=false,openLobby=true,openGame=false,hold=0,lastKey='',cheered='';
  let stage=0,failed=false,problem='',shown=0;
  function form(){
   app.innerHTML=`<div class="enter">${LOGO}<p>Kamer <b>${esc(room)}</b></p><div class="card"><h2>Wie ben jij?</h2><input id="n" maxlength="16" placeholder="Je naam" value="${esc(name)}" autocomplete="off"><h3>Kies je avatar</h3><div class="row">${AVA.map(a=>`<button class="alt${a==ava?' on':''}" data-a="${a}" style="font-size:1.5em;padding:.15em .35em">${a}</button>`).join('')}</div><button class="pink big" id="j">Meedoen 🎉</button></div></div>`;
@@ -1150,6 +1151,10 @@ function player(){
   return h+'</details></section>';
  }
  function draw(){
+  // Staat er een keuzemenu open, dan niet opnieuw tekenen: anders klapt het dicht en is de keuze weg
+  const act=document.activeElement;
+  if(act&&act.tagName=='SELECT'&&app.contains(act)&&s.phase+s.r===lastKey){if(!hold)hold=setTimeout(()=>{hold=0;act.blur();draw()},15000);return}
+  clearTimeout(hold);hold=0;
   const typed={},focus=document.activeElement&&document.activeElement.id,y=window.scrollY;
   app.querySelectorAll('#y,#y2').forEach(e=>{if(e.value!==e.defaultValue)typed[e.id]=e.value});
   const key=s.phase+s.r,entering=key!==lastKey;lastKey=key;
@@ -1196,10 +1201,11 @@ function player(){
   each('[data-toggle]',b=>b.onclick=()=>cmd('toggle',{id:b.dataset.toggle}));
   each('[data-team]',b=>b.onclick=()=>cmd('team',{id:b.dataset.team}));
   each('[data-kick]',b=>b.onclick=()=>{if(window.confirm('Speler verwijderen?'))cmd('kick',{id:b.dataset.kick})});
-  each('[data-k]',e=>e.onchange=()=>{const k=e.dataset.k;cmd('set',{k,v:e.type=='checkbox'?e.checked:['time','clip','rounds','goal','teams'].includes(k)?+e.value:e.value})});
+  each('select',e=>e.onblur=()=>{if(hold){clearTimeout(hold);hold=0;setTimeout(draw)}});
+  each('[data-k]',e=>e.onchange=()=>{const k=e.dataset.k;e.blur();cmd('set',{k,v:e.type=='checkbox'?e.checked:['time','clip','rounds','goal','teams'].includes(k)?+e.value:e.value})});
   const sum=app.querySelector('#set summary');if(sum)sum.onclick=()=>{const open=!$('set').open;if(s.phase=='lobby')openLobby=open;else openGame=open};
   if($('splogin'))$('splogin').onclick=()=>spLogin().catch(()=>alert('Inloggen werkt alleen via het https-adres.'));
-  if($('spdev'))$('spdev').onchange=e=>cmd('spdev',{id:e.target.value});
+  if($('spdev'))$('spdev').onchange=e=>{e.target.blur();cmd('spdev',{id:e.target.value})};
   if($('h_year'))$('h_year').onchange=e=>cmd('year',{v:parseInt(e.target.value)});
   if($('h_csv'))$('h_csv').onchange=async e=>{const f=e.target.files[0];if(!f)return;const list=parseCSV(await f.text());if(list.length)cmd('csv',{list,name:f.name});else alert('Geen nummers gevonden. Gebruik een CSV van Exportify.')};
  }
