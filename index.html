@@ -1016,6 +1016,8 @@ function player(){
   app.querySelectorAll('#y,#y2').forEach(e=>{if(e.id in typed)e.value=typed[e.id]});
   if(focus&&$(focus))$(focus).focus({preventScroll:true});
   window.scrollTo(0,entering?0:y);
+  // Moet je een vakje kiezen, dan schuift de kaart vanzelf in beeld
+  if(entering&&$('okmark'))$('okmark').scrollIntoView();
   if(s.phase=='reveal'&&s.ok&&cheered!==key){cheered=key;confetti(60)}
   if(s.phase=='end'&&(s.won||s.rank==1)&&cheered!==key){cheered=key;confetti()}
   wire();
