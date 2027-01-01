@@ -700,11 +700,17 @@ function host(){
   if(song.url)audio.src=song.url;
   play();update();
  }
+ let playedAt=0;
+ // Zet de stoptimer; ook opnieuw als de speelduur tijdens een nummer verandert
+ function clipTimer(){
+  clear('clip');
+  if(opt.clip&&song)later('clip',Math.max(0,playedAt+opt.clip*1000-Date.now()),()=>{if(song.uri)spCmd('pause').catch(()=>{});else audio.pause()});
+ }
  function play(){
   if(song.uri){ // Spotify speelt het hele nummer
    const mine=job,now=song;
    clear('clip');
-   spCmd('play',{uris:[now.uri]}).then(()=>{if(mine===job&&song===now&&opt.clip)later('clip',opt.clip*1000,()=>spCmd('pause').catch(()=>{}));if(spMsg){spMsg='';update()}}).catch(async e=>{
+   spCmd('play',{uris:[now.uri]}).then(()=>{if(mine===job&&song===now){playedAt=Date.now();clipTimer()}if(spMsg){spMsg='';update()}}).catch(async e=>{
     spMsg=spWhy(e);const x=await itunes(now);
     if(mine!==job||song!==now)return;
     if(x){delete now.uri;now.url=x.url;audio.src=x.url;play()}update();
@@ -713,7 +719,7 @@ function host(){
   }
   audio.currentTime=0;
   audio.play().then(()=>{if(blocked){blocked=false;update()}}).catch(()=>{blocked=true;update()});
-  clear('clip');if(opt.clip)later('clip',opt.clip*1000,()=>audio.pause());
+  playedAt=Date.now();clipTimer();
  }
  // Heeft iedereen iets ingevuld, dan 3 seconden aftellen; aanpassen kan tot de onthulling
  function countdown(){
@@ -811,6 +817,7 @@ function host(){
   else if(k=='duelA'||k=='duelB'){if(!P.has(v))return}
   else if(!Object.hasOwn(ALLOWED,k)||!ALLOWED[k].includes(v))return;
   opt[k]=v;
+  if(k=='clip'&&['guess','judge','reveal'].includes(phase))clipTimer();
   if(k=='level')all().forEach(p=>p.jok=jokers());
   if(k=='teams')balance();
   if(k=='next'&&v=='manual'){clear('auto');nextAt=0}
