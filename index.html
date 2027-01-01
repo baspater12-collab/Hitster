@@ -557,7 +557,7 @@ function host(){
   if(bonus.icon=='🐢'&&P.size){ranked()[P.size-1].score+=200}
   if(bonus.icon=='🔥')all().forEach(p=>p.streak=Math.max(p.streak,1));
  }
- const find=s=>new Promise(done=>{
+ const itunes=s=>new Promise(done=>{
   const f='cb'+Date.now()+(Math.random()*1e6|0),el=document.createElement('script');
   const end=u=>{clearTimeout(to);window[f]=()=>{};el.remove();done(u)},to=setTimeout(end,7000);
   window[f]=r=>{const a=norm(s.a),hit=(r.results||[]).find(x=>{const b=norm(x.artistName||'');return x.previewUrl&&b&&(b.includes(a)||a.includes(b))});end(hit?{url:hit.previewUrl,art:(hit.artworkUrl100||'').replace('100x100','600x600')}:null)};
@@ -566,8 +566,44 @@ function host(){
   document.body.append(el);
  });
  const key=s=>norm(s.a)+'|'+norm(s.t);
+
+ /* ----- Spotify: hele nummers op een Spotify Connect-apparaat ----- */
+ let sp={};try{sp=JSON.parse(store('bzh-spotify'))||{}}catch(e){}
+ let spList=[],spMsg='',spQueue=Promise.resolve();
+ const spSave=()=>store('bzh-spotify',JSON.stringify(sp));
+ const spOn=()=>!!(sp.rt&&sp.dev);
+ async function spApi(method,path,body){
+  if(Date.now()>sp.exp){
+   try{const t=await spToken({grant_type:'refresh_token',refresh_token:sp.rt});sp={...sp,at:t.at,exp:t.exp,rt:t.rt||sp.rt};spSave()}
+   catch(e){if(e.status==400){sp={};spSave()}throw e}
+  }
+  const r=await fetch('https://api.spotify.com/v1'+path,{method,headers:{Authorization:'Bearer '+sp.at,...(body?{'Content-Type':'application/json'}:{})},body:body&&JSON.stringify(body)});
+  if(!r.ok)throw Object.assign(new Error('Spotify '+r.status),{status:r.status});
+  const text=await r.text();try{return JSON.parse(text)}catch(e){return null}
+ }
+ const spWhy=e=>e.status==404?'Spotify: apparaat niet gevonden. Open Spotify, kies het apparaat en tik op “Zoek apparaten”.':e.status==403?'Spotify weigert dit. Heb je Premium?':'Spotify lukt even niet.';
+ // Afspelen en pauzeren in volgorde, zodat een pauze nooit na de volgende start aankomt
+ const spCmd=(path,body)=>spQueue=spQueue.catch(()=>{}).then(()=>spApi('PUT','/me/player/'+path+'?device_id='+encodeURIComponent(sp.dev),body));
+ function stop(){audio.pause();if(spOn())spCmd('pause').catch(()=>{})}
+ async function spDevices(){
+  try{
+   spList=((await spApi('GET','/me/player/devices'))?.devices||[]).filter(d=>d.id&&!d.is_restricted).map(d=>({id:d.id,name:d.name}));
+   if(!spList.some(d=>d.id===sp.dev)){const same=spList.find(d=>d.name===sp.devName);if(same){sp.dev=same.id;spSave()}}
+   spMsg=spList.length?'':'Geen apparaten gevonden. Open Spotify op je telefoon, kies je soundbar en speel heel even iets af.';
+  }catch(e){spMsg=spWhy(e)}
+  update();
+ }
+ async function spFind(s){
+  const j=await spApi('GET','/search?type=track&limit=5&q='+encodeURIComponent(s.a+' '+s.t));
+  const a=norm(s.a),hit=(j?.tracks?.items||[]).find(x=>x&&x.artists.some(v=>{const b=norm(v.name);return b&&(b.includes(a)||a.includes(b))}));
+  return hit?{uri:hit.uri,art:hit.album?.images?.[0]?.url||''}:null;
+ }
+ const find=async s=>{
+  if(spOn())try{const x=await spFind(s);if(x)return x}catch(e){spMsg=spWhy(e)}
+  return itunes(s);
+ };
  async function load(){
-  const mine=++job;phase='load';audio.pause();update();
+  const mine=++job;phase='load';stop();update();
   let pick=null,found=null;
   for(let i=0;i<8&&!found;i++){
    let pool=songs().filter(s=>!used.has(key(s)));
@@ -585,9 +621,19 @@ function host(){
   all().forEach(p=>Object.assign(p,blank()));
   phase='guess';R.start=Date.now();
   if(opt.time){ends=Date.now()+opt.time*1000;later('answer',opt.time*1000,reveal)}
-  audio.src=song.url;play();update();
+  if(song.url)audio.src=song.url;
+  play();update();
  }
  function play(){
+  if(song.uri){ // Spotify speelt het hele nummer
+   const mine=job,now=song;
+   spCmd('play',{uris:[now.uri]}).then(()=>{if(spMsg){spMsg='';update()}}).catch(async e=>{
+    spMsg=spWhy(e);const x=await itunes(now);
+    if(mine!==job||song!==now)return;
+    if(x){delete now.uri;now.url=x.url;audio.src=x.url;play()}update();
+   });
+   return;
+  }
   audio.currentTime=0;
   audio.play().then(()=>{if(blocked){blocked=false;update()}}).catch(()=>{blocked=true;update()});
   later('clip',opt.clip*1000,()=>audio.pause());
@@ -623,7 +669,7 @@ function host(){
   correct.forEach(p=>{const v=P.get(p.steal);if(v){const n=Math.min(100,v.score);v.score-=n;v.stolen+=n;p.score+=n;p.gain+=n}});
   phase='reveal';
   R.last=(opt.mode=='tijd'&&all().some(won))||(opt.mode!='bingo'&&opt.rounds>0&&round>=opt.rounds);
-  sfx.reveal();audio.paused&&play();
+  sfx.reveal();if(!song.uri&&audio.paused)play();
   if(opt.next=='auto'){const ms=opt.mode=='bingo'?12000:9000;nextAt=Date.now()+ms;later('auto',ms,next)}
   update();
  }
@@ -636,8 +682,8 @@ function host(){
   }else if(lines(p.card)>p.lines){flash=`🎉 ${p.name} heeft ${lines(p.card)==1?'een rij':lines(p.card)+' rijen'}!`;sfx.reveal();confetti(60)}
   p.lines=lines(p.card);update();
  }
- function finish(){clear('auto','finish','answer','count');overlay='';nextAt=0;phase='end';audio.pause();sfx.win();update()}
- function lobby(){job++;clear('auto','finish','answer','count','clip');audio.pause();phase='lobby';R=null;round=0;overlay='';flash='';notice='';nextAt=countEnds=ends=0;all().forEach(fresh);update()}
+ function finish(){clear('auto','finish','answer','count');overlay='';nextAt=0;phase='end';stop();sfx.win();update()}
+ function lobby(){job++;clear('auto','finish','answer','count','clip');stop();phase='lobby';R=null;round=0;overlay='';flash='';notice='';nextAt=countEnds=ends=0;all().forEach(fresh);update()}
  function kick(id){
   const p=P.get(id);if(!p)return;banned.add(id);P.delete(id);send(p.c,{t:'kick'});setTimeout(()=>p.c&&p.c.close(),300);
   if(R)R.who=R.who.filter(x=>x!==id);countdown();update();
@@ -669,6 +715,10 @@ function host(){
   if(c=='team'&&opt.teams){const p=P.get(d.id);if(p){p.team=(p.team+1)%opt.teams;update()}}
   if(c=='lobby')lobby();
   if(c=='rematch'&&phase=='end'){lobby();start()}
+  if(c=='sptoken'&&typeof d.rt=='string'&&typeof d.at=='string'){sp={rt:d.rt,at:d.at,exp:+d.exp||0,dev:sp.dev,devName:sp.devName};spSave();spDevices();update()}
+  if(c=='sprefresh'&&sp.rt)spDevices();
+  if(c=='spdev'){const x=spList.find(v=>v.id===d.id);sp.dev=x?x.id:'';sp.devName=x?x.name:'';spSave();update()}
+  if(c=='spoff'){stop();sp={};spList=[];spMsg='';spSave();update()}
   if(c=='csv'&&phase=='lobby'&&Array.isArray(d.list)){
    const list=d.list.slice(0,3000).filter(x=>x&&typeof x.t=='string'&&typeof x.a=='string'&&Number.isInteger(x.y)).map(x=>({t:x.t.slice(0,120),a:x.a.slice(0,80),y:x.y,g:''}));
    if(list.length){custom={list,name:String(d.name).slice(0,60)};opt.set='eigen';update()}
@@ -684,7 +734,7 @@ function host(){
  }
  const sets=()=>[...Object.entries(SETS).map(([k,v])=>[k,`${v[0]} (${v[1].length})`]),...(custom?[['eigen',`💚 ${custom.name} (${custom.list.length})`]]:[])];
  function control(){
-  return{opt,blocked,pinned:owner===boss().id,sets:sets(),notice,players:all().map(p=>({id:p.id,name:p.name,ava:p.ava,team:p.team,on:online(p)})),
+  return{opt,blocked,sp:{on:!!sp.rt,dev:sp.dev||'',devName:sp.devName||'',list:spList,msg:spMsg},pinned:owner===boss().id,sets:sets(),notice,players:all().map(p=>({id:p.id,name:p.name,ava:p.ava,team:p.team,on:online(p)})),
    judge:phase=='judge'?all().filter(inRound).map(p=>({id:p.id,name:p.name,ava:p.ava,ok:p.ok,answer:say(p,p.ans)+(p.twice&&p.ans2!==null?' / '+say(p,p.ans2):'')})):null,
    song:phase=='judge'?{a:song.a,t:song.t,y:song.y}:null};
  }
@@ -754,7 +804,7 @@ function host(){
    <div class="tools"><button class="alt" id="size">${big?'Gewone tekst':'Grotere tekst'}</button><button class="alt" id="full">⛶ Volledig scherm</button><button class="alt" id="newroom">Nieuwe kamer</button></div>`;
   // Klassement: rijen schuiven naar hun nieuwe plek
   app.querySelectorAll('.line[data-id]').forEach(e=>{const o=before[e.dataset.id];if(o===undefined)return;const dy=o-e.getBoundingClientRect().top;if(Math.abs(dy)>4&&e.animate)e.animate([{transform:`translateY(${dy}px)`,background:dy>0?'#2ef2c255':'#ff3d9a55'},{transform:'none'}],{duration:900,easing:'cubic-bezier(.2,.8,.2,1)'})});
-  if($('qr'))new QRCode($('qr'),{text:location.href.split(/[?#]/)[0]+'?room='+code,width:300,height:300});
+  if($('qr'))new QRCode($('qr'),{text:location.href.split(/[?#]/)[0].replace(/^http:(?=\/\/[^/]+\.github\.io)/,'https:')+'?room='+code,width:300,height:300});
   if($('wheel')){const w=$('wheel');if(entering){requestAnimationFrame(()=>requestAnimationFrame(()=>w.style.transform=`rotate(${spin}deg)`));setTimeout(()=>{if($('prize'))$('prize').style.visibility='visible'},4100)}else{w.style.transition='none';w.style.transform=old||`rotate(${spin}deg)`}}
   if(entering&&phase=='end')confetti(240);
   if(entering&&phase=='reveal'&&all().some(p=>p.ok))confetti(50);
@@ -775,7 +825,7 @@ function host(){
  // Wie valt weg of komt terug?
  let presence='';
  setInterval(()=>{const now=all().map(p=>+online(p)).join('');if(now!==presence){presence=now;countdown();update()}},2000);
- restore();open();draw();
+ restore();open();draw();if(sp.rt)spDevices();
 }
 
 /* ---------- Telefoon van een speler (de eerste speler is ook host) ---------- */
@@ -839,6 +889,8 @@ function player(){
   const j=JSON.stringify({...v,left:0,soon:0});if(j===last&&!wasAway)return;
   if(v.r!==round){round=v.r;pick=null;armed=false;stealing=false}
   last=j;s=v;draw();
+  // Net ingelogd bij Spotify: de sleutel naar het grote scherm sturen
+  if(s.ctl){let t;try{t=JSON.parse(store('bzh-sp-pending'))}catch(e){}if(t&&t.room===room){store('bzh-sp-pending','');cmd('sptoken',t)}}
  }
  setInterval(()=>{const n=t=>Math.max(0,Math.ceil((t-Date.now())/1000));if($('time'))$('time').textContent=n(deadline);if($('soon'))$('soon').textContent=Math.max(1,n(revealAt))},200);
  const joker=(j,extra)=>send({t:'joker',r:s.r,j,...extra});
@@ -884,6 +936,14 @@ function player(){
   if(s.phase=='pause')h+=btn('next','▶ Verder spelen','pink big')+btn('lobby','Terug naar start','alt');
   if(s.phase=='end')h+=btn('rematch','🔁 Nog een potje','pink big')+btn('lobby','⚙️ Ander spel kiezen','alt');
   if(lob)h+=`<div>${btn('pin',c.pinned?'📌 Jij bent altijd host ✔':'📌 Maak mij altijd host','alt')}</div>`;
+  if(c.sp.msg)h+=`<p class="badge hot">${esc(c.sp.msg)}</p>`;
+  if(lob){
+   if(!c.sp.on)h+='<div><button id="splogin">🟢 Koppel Spotify (hele nummers)</button></div>';
+   else{
+    const list=c.sp.list.some(d=>d.id===c.sp.dev)||!c.sp.dev?c.sp.list:[{id:c.sp.dev,name:c.sp.devName},...c.sp.list];
+    h+=`<label>🟢 Spotify speelt af op<select id="spdev"><option value="">Niet gebruiken (fragmenten)</option>${list.map(d=>`<option value="${esc(d.id)}" ${d.id===c.sp.dev?'selected':''}>${esc(d.name)}</option>`).join('')}</select></label><div>${btn('sprefresh','🔄 Zoek apparaten','alt')}${btn('spoff','Ontkoppel','alt')}</div>`;
+   }
+  }
   h+=`<details ${(lob?openLobby:openGame)?'open':''} id="set"><summary>⚙️ Instellingen</summary><div class="fields">`;
   if(lob)h+=select('mode','Spel',Object.entries(MODES))+select('set','Muziek',c.sets)+select('level','Moeilijkheid',Object.entries(LEVEL).map(([k,v])=>[k,v.name]))+select('teams','Teams',[[0,'Ieder voor zich'],[2,'2 teams'],[3,'3 teams'],[4,'4 teams']])+(o.mode=='bingo'?select('goal','Bingo bij',[[1,'1 rij'],[2,'2 rijen'],[0,'Volle kaart']]):'')+(o.mode=='duel'?select('duelA','Duellist 1',yes)+select('duelB','Duellist 2',yes):'');
   if(o.mode!='bingo')h+=select('rounds','Aantal rondes',[[5,5],[10,10],[15,15],[20,20],[30,30],[0,'Onbeperkt']]);
@@ -938,13 +998,48 @@ function player(){
   each('[data-kick]',b=>b.onclick=()=>{if(window.confirm('Speler verwijderen?'))cmd('kick',{id:b.dataset.kick})});
   each('[data-k]',e=>e.onchange=()=>{const k=e.dataset.k;cmd('set',{k,v:e.type=='checkbox'?e.checked:['time','clip','rounds','goal','teams'].includes(k)?+e.value:e.value})});
   const sum=app.querySelector('#set summary');if(sum)sum.onclick=()=>{const open=!$('set').open;if(s.phase=='lobby')openLobby=open;else openGame=open};
+  if($('splogin'))$('splogin').onclick=()=>spLogin().catch(()=>alert('Inloggen werkt alleen via het https-adres.'));
+  if($('spdev'))$('spdev').onchange=e=>cmd('spdev',{id:e.target.value});
   if($('h_year'))$('h_year').onchange=e=>cmd('year',{v:parseInt(e.target.value)});
   if($('h_csv'))$('h_csv').onchange=async e=>{const f=e.target.files[0];if(!f)return;const list=parseCSV(await f.text());if(list.length)cmd('csv',{list,name:f.name});else alert('Geen nummers gevonden. Gebruik een CSV van Exportify.')};
  }
  // Na herladen ga je vanzelf verder in dezelfde kamer
  if(name&&store('bzh-in')===room)enter();else form();
 }
-room?player():host();
+/* ---------- Spotify ---------- */
+const SP_ID='821cc5ccab094b5f93b4895d98faad94'; // Client ID is openbaar; er staat geen geheim in deze code
+const SP_BACK='https://baspater12-collab.github.io/Hitster/';
+const b64=a=>btoa(String.fromCharCode(...new Uint8Array(a))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+const spToken=async body=>{
+ const r=await fetch('https://accounts.spotify.com/api/token',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({client_id:SP_ID,...body})});
+ const j=await r.json();if(!r.ok)throw Object.assign(new Error(j.error_description||j.error),{status:r.status});
+ return{at:j.access_token,rt:j.refresh_token,exp:Date.now()+(j.expires_in-60)*1000};
+};
+async function spLogin(){
+ const v=b64(crypto.getRandomValues(new Uint8Array(48))),state=b64(crypto.getRandomValues(new Uint8Array(12)));
+ store('bzh-pkce',JSON.stringify({v,state,room}));
+ const c=b64(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(v)));
+ location.href='https://accounts.spotify.com/authorize?'+new URLSearchParams({client_id:SP_ID,response_type:'code',redirect_uri:SP_BACK,code_challenge_method:'S256',code_challenge:c,state,scope:'user-read-playback-state user-modify-playback-state'});
+}
+// Terug van Spotify: sleutel ophalen en weer de kamer in
+async function spReturn(q){
+ let p;try{p=JSON.parse(store('bzh-pkce'))}catch(e){}
+ if(!p||p.state!==q.get('state'))return false;
+ store('bzh-pkce','');app.innerHTML='<h2>Spotify koppelen…</h2>';
+ try{
+  if(!q.get('code'))throw new Error('Inloggen geannuleerd');
+  const t=await spToken({grant_type:'authorization_code',code:q.get('code'),redirect_uri:SP_BACK,code_verifier:p.v});
+  store('bzh-sp-pending',JSON.stringify({room:p.room,...t}));
+ }catch(e){alert('Spotify koppelen mislukt: '+e.message)}
+ location.replace(SP_BACK+'?room='+p.room);return true;
+}
+(async()=>{
+ const q=new URLSearchParams(location.search);
+ if(q.has('state')&&await spReturn(q))return;
+ // Inloggen werkt alleen via https, dus telefoons gaan daar altijd heen
+ if(room&&location.protocol=='http:'&&location.hostname.endsWith('.github.io'))return location.replace(location.href.replace('http:','https:'));
+ room?player():host();
+})();
 </script>
 </body>
 </html>
