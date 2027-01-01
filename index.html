@@ -104,6 +104,7 @@ summary{cursor:pointer;font-weight:800;padding:6px}
 /* ---------- Muziek: jaar|artiest|titel|labels (n=Nederlands, f=feest, r=rock, d=dance) ---------- */
 const parseList=s=>s.trim().split('\n').map(l=>{const[y,a,t,g='']=l.split('|');return{y:+y,a,t,g}});
 const SONGS=parseList(`
+1960|Peter Koelewijn|Kom van dat dak af|n
 1963|The Beatles|She Loves You|r
 1964|Roy Orbison|Oh, Pretty Woman|r
 1965|The Rolling Stones|Satisfaction|r
@@ -141,9 +142,11 @@ const SONGS=parseList(`
 1976|ABBA|Dancing Queen|fd
 1976|Eagles|Hotel California|r
 1976|Boston|More Than a Feeling|r
+1976|André Hazes|Eenzame Kerst|n
 1977|Bee Gees|Stayin' Alive|fd
 1977|Fleetwood Mac|Dreams
 1977|David Bowie|Heroes|r
+1977|Normaal|Oerend hard|n
 1978|Village People|Y.M.C.A.|fd
 1978|Herman Brood|Saturday Night|nr
 1978|Gloria Gaynor|I Will Survive|fd
@@ -164,6 +167,8 @@ const SONGS=parseList(`
 1981|Journey|Don't Stop Believin'|r
 1981|Kim Wilde|Kids in America
 1981|Golden Earring|Twilight Zone|nr
+1981|André Hazes|Een beetje verliefd|n
+1981|Doe Maar|32 Jaar|n
 1982|Toto|Africa
 1982|Survivor|Eye of the Tiger|r
 1982|Michael Jackson|Billie Jean|d
@@ -171,9 +176,14 @@ const SONGS=parseList(`
 1982|Het Goede Doel|België|n
 1982|Dexys Midnight Runners|Come On Eileen|f
 1982|Grandmaster Flash & The Furious Five|The Message|h
+1982|Doe Maar|Pa|n
+1982|De Dijk|Bloedend hart|n
+1983|VOF de Kunst|Suzanne|n
+1983|Het Goede Doel|Vriendschap|n
 1983|The Police|Every Breath You Take
 1983|Cyndi Lauper|Girls Just Want to Have Fun|f
 1983|David Bowie|Let's Dance|d
+1983|Toontje Lager|Stiekem gedanst|n
 1984|Wham!|Wake Me Up Before You Go-Go|f
 1984|Frank Boeijen Groep|Zwart Wit|n
 1984|Klein Orkest|Over de muur|n
@@ -191,11 +201,13 @@ const SONGS=parseList(`
 1987|Rick Astley|Never Gonna Give You Up|d
 1987|Michael Jackson|Smooth Criminal|d
 1987|Salt-N-Pepa|Push It|h
+1987|VOF de Kunst|Eén kopje koffie|n
 1988|Guns N' Roses|Sweet Child o' Mine|r
 1989|Madonna|Like a Prayer
 1989|Technotronic|Pump Up the Jam|fd
 1990|MC Hammer|U Can't Touch This|fh
 1990|Vanilla Ice|Ice Ice Baby|fh
+1991|Gordon|Kon ik maar even bij je zijn|n
 1991|Nirvana|Smells Like Teen Spirit|r
 1991|R.E.M.|Losing My Religion
 1991|Metallica|Enter Sandman|r
@@ -222,6 +234,7 @@ const SONGS=parseList(`
 1996|Spice Girls|Wannabe|f
 1996|Los del Río|Macarena|fd
 1996|BLØF|Liefs uit Londen|n
+1996|Marco Borsato|De waarheid|n
 1997|Aqua|Barbie Girl|fd
 1997|Anouk|Nobody's Wife|nr
 1997|Robbie Williams|Angels
@@ -232,6 +245,7 @@ const SONGS=parseList(`
 1998|Eiffel 65|Blue (Da Ba Dee)|fd
 1998|Acda en de Munnik|Het regent zonnestralen|n
 1998|Britney Spears|...Baby One More Time
+1998|Volumia!|Afscheid|n
 1999|Vengaboys|We're Going to Ibiza|nfd
 1999|Lou Bega|Mambo No. 5|f
 1999|Darude|Sandstorm|d
@@ -239,6 +253,7 @@ const SONGS=parseList(`
 1999|Santana|Smooth
 1999|Dr. Dre|Still D.R.E.|h
 1999|Eminem|My Name Is|h
+1999|Abel|Onderweg|n
 2000|Britney Spears|Oops!... I Did It Again
 2000|Linkin Park|In the End|r
 2000|DJ Ötzi|Hey Baby|f
@@ -257,12 +272,16 @@ const SONGS=parseList(`
 2003|O-Zone|Dragostea din tei|fd
 2003|Beyoncé|Crazy in Love
 2003|50 Cent|In da Club|h
+2003|Frans Bauer|Heb je even voor mij|n
 2004|The Killers|Mr. Brightside|r
 2004|Usher|Yeah!|d
 2004|Snoop Dogg|Drop It Like It's Hot|h
+2004|Ali B|Wat zou je doen|n
+2004|Marco Borsato|Afscheid nemen bestaat niet|n
 2005|Gorillaz|Feel Good Inc.
 2005|Kelly Clarkson|Since U Been Gone|r
 2005|Kanye West|Gold Digger|h
+2005|Lange Frans & Baas B|Het land van|n
 2006|Amy Winehouse|Rehab
 2006|Shakira|Hips Don't Lie|f
 2006|Snow Patrol|Chasing Cars
@@ -270,6 +289,7 @@ const SONGS=parseList(`
 2007|Rihanna|Umbrella
 2007|Mika|Grace Kelly
 2007|Kanye West|Stronger|h
+2007|Nick & Simon|Kijk omhoog|n
 2008|Lady Gaga|Just Dance|fd
 2008|Ilse DeLange|So Incredible|n
 2008|Lady Gaga|Poker Face|d
@@ -282,6 +302,7 @@ const SONGS=parseList(`
 2009|The Black Eyed Peas|I Gotta Feeling|fd
 2009|Lady Gaga|Bad Romance|d
 2009|Jay-Z|Empire State of Mind|h
+2009|Nick & Simon|Pak maar m'n hand|n
 2010|Stromae|Alors on danse|d
 2010|Katy Perry|Firework
 2010|Bruno Mars|Just the Way You Are
@@ -299,15 +320,19 @@ const SONGS=parseList(`
 2013|Mr. Probz|Waves|n
 2013|Anouk|Birds|n
 2013|Daft Punk|Get Lucky|d
+2014|Kensington|Streets|n
+2014|Chef'Special|In Your Arms|n
 2014|Mark Ronson|Uptown Funk|f
 2014|The Common Linnets|Calm After the Storm|n
 2014|Ed Sheeran|Thinking Out Loud
+2014|Dotan|Home|n
 2015|Justin Bieber|Sorry
 2015|Snollebollekes|Links rechts|nf
 2015|Adele|Hello
 2015|Major Lazer|Lean On|d
 2015|Lil' Kleine|Drank & Drugs|nh
 2015|Drake|Hotline Bling|h
+2015|Kenny B|Parijs|n
 2016|Calvin Harris|This Is What You Came For|d
 2016|The Chainsmokers|Closer|d
 2016|Kensington|Do I Ever|nr
@@ -316,6 +341,7 @@ const SONGS=parseList(`
 2017|Imagine Dragons|Believer|r
 2017|Camila Cabello|Havana
 2017|Kendrick Lamar|HUMBLE.|h
+2018|Davina Michelle|Duurt te lang|n
 2018|Lady Gaga|Shallow
 2018|Marco Borsato|Hoe het danst|n
 2018|Drake|God's Plan|h
@@ -325,6 +351,7 @@ const SONGS=parseList(`
 2019|Billie Eilish|bad guy
 2019|Lewis Capaldi|Someone You Loved
 2019|Tones And I|Dance Monkey|fd
+2019|Suzan & Freek|Als het avond is|n
 2020|Dua Lipa|Levitating|fd
 2020|Glass Animals|Heat Waves
 2020|Harry Styles|Watermelon Sugar
@@ -339,6 +366,7 @@ const SONGS=parseList(`
 2022|S10|De diepte|n
 2022|Rema|Calm Down|f
 2022|Lizzo|About Damn Time|fd
+2022|Antoon|Vluchtstrook|n
 2023|Miley Cyrus|Flowers
 2023|Tate McRae|Greedy|d
 2023|Dua Lipa|Dance the Night|d
