@@ -319,9 +319,57 @@ const SONGS=parseList(`
 2024|Sabrina Carpenter|Espresso
 2024|Benson Boone|Beautiful Things|r
 2024|Billie Eilish|Birds of a Feather
-2024|Shaboozey|A Bar Song (Tipsy)`);
+2024|Shaboozey|A Bar Song (Tipsy)
+2024|Lady Gaga|Die With a Smile
+2024|Rosé|APT.|f
+2024|Kendrick Lamar|Luther
+2024|Kendrick Lamar|Not Like Us
+2024|Gracie Abrams|That's So True
+2024|Lola Young|Messy
+2024|Myles Smith|Stargazing
+2024|Hozier|Too Sweet
+2024|Chappell Roan|Good Luck, Babe!
+2024|Sabrina Carpenter|Taste
+2024|Sabrina Carpenter|Please Please Please
+2024|The Weeknd|Timeless
+2024|Gigi Perez|Sailor Song
+2024|Sombr|back to friends
+2024|Roxy Dekker|Sugardaddy|n
+2025|Alex Warren|Ordinary
+2025|HUNTR/X|Golden|f
+2025|Olivia Dean|Man I Need
+2025|Olivia Dean|So Easy (To Fall in Love)
+2025|Taylor Swift|The Fate of Ophelia
+2025|Taylor Swift|Opalite
+2025|Taylor Swift|Elizabeth Taylor
+2025|Ella Langley|Choosin' Texas
+2025|Tame Impala|Dracula
+2025|Kehlani|Folded
+2025|Raye|Where Is My Husband!
+2025|PinkPantheress|Stateside|d
+2025|Zara Larsson|Midnight Sun|d
+2025|Justin Bieber|Daisies
+2025|Sombr|undressed
+2025|Sienna Spiro|Die on This Hill
+2025|Sam Fender|Rein Me In
+2025|Sabrina Carpenter|Manchild
+2025|Doechii|Anxiety
+2025|Tate McRae|Sports Car|d
+2025|Lorde|What Was That
+2025|Ed Sheeran|Azizam|f
+2026|Bruno Mars|I Just Might|f
+2026|Bruno Mars|Risk It All
+2026|Harry Styles|Aperture|d
+2026|Harry Styles|American Girls
+2026|Olivia Rodrigo|drop dead
+2026|Taylor Swift|I Knew It, I Knew You
+2026|Ariana Grande|Hate That I Made You Love Me
+2026|Shakira|Dai Dai|f
+2026|BTS|SWIM
+2026|Kensington|Stay|nr
+2026|Robert van Hemert|Moët Dat Nou|nf`);
 const era=(a,b)=>SONGS.filter(s=>s.y>=a&&s.y<=b),tag=g=>SONGS.filter(s=>s.g.includes(g));
-const SETS={alles:['🌍 Alles',SONGS],j70:['🕺 Jaren 70',era(1970,1979)],j80:['📼 Jaren 80',era(1980,1989)],j90:['💿 Jaren 90',era(1990,1999)],j00:['📱 Jaren 00',era(2000,2009)],j10:['🎧 Jaren 10',era(2010,2019)],j20:['✨ Jaren 20',era(2020,2029)],nl:['🇳🇱 Nederlandse hits',tag('n')],feest:['🎉 Feestmuziek',tag('f')],rock:['🎸 Rock',tag('r')],dance:['🪩 Dance',tag('d')]};
+const SETS={alles:['🌍 Alles',SONGS],j70:['🕺 Jaren 70',era(1970,1979)],j80:['📼 Jaren 80',era(1980,1989)],j90:['💿 Jaren 90',era(1990,1999)],j00:['📱 Jaren 00',era(2000,2009)],j10:['🎧 Jaren 10',era(2010,2019)],j20:['✨ Jaren 20',era(2020,2029)],nieuw:['🔥 Van nu (2024–2026)',era(2024,2029)],nl:['🇳🇱 Nederlandse hits',tag('n')],feest:['🎉 Feestmuziek',tag('f')],rock:['🎸 Rock',tag('r')],dance:['🪩 Dance',tag('d')]};
 
 /* ---------- Spelregels ---------- */
 const MODES={tijd:'📅 Tijdlijn',bingo:'🎱 Muziekbingo',artiest:'🎤 Raad de artiest',titel:'🎵 Raad de titel',jaar:'🔢 Raad het jaar',speed:'⚡ Speedronde',party:'🎲 Party Mix',duel:'🥊 Duel'};
