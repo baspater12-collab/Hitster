@@ -407,7 +407,9 @@ function host(){
  function blank(){return{ans:null,ans2:null,at:0,ok:null,gain:0,need:false,hint:'',twice:false,double:false,steal:'',stolen:0}}
 
   /* De kamer blijft bestaan als dit scherm herlaadt (12 uur lang) */
+ let dead=false,armedNew=0;
  function save(){
+  if(dead)return; // anders zet een wegvallende telefoon de oude kamer weer terug
   const busy=!['lobby','end'].includes(phase);
   const data={v:4,at:Date.now(),code,opt,owner,banned:[...banned],used:[...used],custom,busy,
    round:['load','wheel','guess','judge'].includes(phase)?round-1:round,
@@ -421,7 +423,7 @@ function host(){
   d.players.forEach(({tick,...p})=>{const i=p.card.findIndex(q=>!q.x&&q.c===tick);if(i>=0)p.card[i].x=true;p.need=false;P.set(p.id,p)});
   if(d.busy&&P.size){round=Math.max(0,d.round);phase='pause'}else all().forEach(fresh);
  }
- function newRoom(){try{localStorage.removeItem('bzh-room-state')}catch(e){}removeEventListener('pagehide',leave);if(peer)peer.destroy();location.reload()}
+ function newRoom(){dead=true;try{localStorage.removeItem('bzh-room-state')}catch(e){}removeEventListener('pagehide',leave);if(peer)peer.destroy();location.reload()}
  const leave=()=>{save();if(peer)peer.destroy()};
  addEventListener('pagehide',leave);
  addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
@@ -845,7 +847,7 @@ function host(){
   const k=phase+(R?R.n:'')+round,entering=k!==lastKey;lastKey=k;
   const old=$('wheel')&&$('wheel').style.transform;
   app.innerHTML=`<div class="${entering?'enter':''}">${notice?`<div class="banner">${esc(notice)}</div>`:''}${view()}</div>${overlay?`<div class="overlay">${overlay}</div>`:''}
-   <div class="tools"><button class="alt" id="size">${big?'Gewone tekst':'Grotere tekst'}</button><button class="alt" id="full">⛶ Volledig scherm</button><button class="alt" id="newroom">Nieuwe kamer</button></div>`;
+   <div class="tools"><button class="alt" id="size">${big?'Gewone tekst':'Grotere tekst'}</button><button class="alt" id="full">⛶ Volledig scherm</button><button class="alt" id="newroom">${Date.now()<armedNew?'Nog een keer tikken: nieuwe kamer':'Nieuwe kamer'}</button></div>`;
   // Klassement: rijen schuiven naar hun nieuwe plek
   app.querySelectorAll('.line[data-id]').forEach(e=>{const o=before[e.dataset.id];if(o===undefined)return;const dy=o-e.getBoundingClientRect().top;if(Math.abs(dy)>4&&e.animate)e.animate([{transform:`translateY(${dy}px)`,background:dy>0?'#2ef2c255':'#ff3d9a55'},{transform:'none'}],{duration:900,easing:'cubic-bezier(.2,.8,.2,1)'})});
   if($('qr'))new QRCode($('qr'),{text:location.href.split(/[?#]/)[0].replace(/^http:(?=\/\/[^/]+\.github\.io)/,'https:')+'?room='+code,width:300,height:300});
@@ -855,7 +857,8 @@ function host(){
   $('size').onclick=()=>{big=!big;draw()};
   $('full').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen?.();
   if($('sound'))$('sound').onclick=()=>{unlock();sound=true;draw()};
-  $('newroom').onclick=()=>{if(window.confirm('Nieuwe kamer maken? Spelers en scores worden gewist.'))newRoom()};
+  // Twee keer tikken in plaats van een pop-up, want niet elke tv-browser toont die
+  $('newroom').onclick=()=>{if(Date.now()<armedNew)return newRoom();armedNew=Date.now()+5000;draw();later('armed',5100,draw)};
   if($('unblock'))$('unblock').onclick=play;
   tick();
  }
