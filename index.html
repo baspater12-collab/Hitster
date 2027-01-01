@@ -269,19 +269,11 @@ const LOGO='<h1 class="logo">Bas zijn Hitquiz</h1>';
 /* ---------- Startscherm ---------- */
 const audio=new Audio();let actx;
 const room=(new URLSearchParams(location.search).get('room')||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,5);
-function landing(){
- app.innerHTML=`<div class="enter" style="max-width:520px;margin:6vh auto">${LOGO}<p>Het muziekfeestje voor op de bank 🛋️🎶</p>
- <div class="card"><h2>📱 Meedoen</h2><input id="code" maxlength="5" placeholder="Kamercode" autocapitalize="characters" autocomplete="off" style="width:9em;text-align:center"><button id="join">Meedoen</button></div>
- <div class="card"><h2>📺 Dit is het grote scherm</h2><p class="muted">Gebruik dit op de tv, laptop of tablet waar de muziek uit komt.</p><button class="pink big" id="tvgo">Start de quiz</button></div></div>`;
- $('join').onclick=()=>{const c=$('code').value.trim().toUpperCase();if(c.length==5)location.search='?room='+encodeURIComponent(c)};
- $('code').onkeydown=e=>{if(e.key=='Enter')$('join').click()};
- $('tvgo').onclick=()=>{
-  // Deze klik geeft de browser toestemming om later geluid af te spelen.
-  audio.src='data:audio/wav;base64,UklGRiYAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQIAAAAAAA==';audio.play().catch(()=>{});
-  try{actx=new(window.AudioContext||window.webkitAudioContext)()}catch(e){}
-  document.documentElement.requestFullscreen?.()?.catch(()=>{});
-  host();
- };
+// Browsers spelen pas geluid na een klik op het grote scherm.
+function unlock(){
+ audio.src='data:audio/wav;base64,UklGRiYAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQIAAAAAAA==';audio.play().catch(()=>{});
+ try{actx=new(window.AudioContext||window.webkitAudioContext)()}catch(e){}
+ document.documentElement.requestFullscreen?.()?.catch(()=>{});
 }
 
 /* ---------- Groot scherm (de spelleider; alle spelstatus staat hier) ---------- */
@@ -293,7 +285,7 @@ function host(){
  const ANYTIME=['time','clip','rounds','jokers','steal','next','auto','sfx','finale','wheel'];
  const P=new Map(),banned=new Set(),used=new Set();
  let code=newCode(),peer,phase='lobby',custom=null,song=null,R=null,round=0,notice='Verbinden…',blocked=false,big=false;
- let ends=0,countEnds=0,nextAt=0,spin=0,bonus=null,flash='',lastKey='',overlay='',job=0;
+ let sound=false,ends=0,countEnds=0,nextAt=0,spin=0,bonus=null,flash='',lastKey='',overlay='',job=0;
  const T={};const later=(k,ms,fn)=>{clearTimeout(T[k]);T[k]=setTimeout(fn,ms)};
  const clear=(...k)=>(k.length?k:Object.keys(T)).forEach(x=>{clearTimeout(T[x]);delete T[x]});
  document.body.className='tv';
@@ -598,7 +590,7 @@ function host(){
  const viz=()=>`<div class="viz" aria-hidden="true">${Array.from({length:24},(_,i)=>`<i style="background:${COL[i%5]};animation-delay:-${(i*.37)%1.1}s;animation-duration:${.4+(i*7%5)/10}s"></i>`).join('')}</div>`;
  const head=()=>`<div class="bar"><span class="logo" style="font-size:1.4em">Bas zijn Hitquiz</span><span class="badge">${MODES[opt.mode]}</span><span class="badge">Ronde ${round}${opt.rounds&&opt.mode!='bingo'?' / '+opt.rounds:''}</span>${R&&R.finale?'<span class="badge hot">🏆 FINALE: dubbele punten</span>':''}${bonus&&phase!='wheel'?`<span class="badge hot">${bonus.icon} ${bonus.text}</span>`:''}<span class="badge">Kamer ${code}</span></div>`;
  function view(){
-  if(phase=='lobby')return`${LOGO}<div class="row"><span class="badge hot">${MODES[opt.mode]}</span></div><div class="two"><section class="card"><h2>📱 Scan en doe mee</h2><div id="qr"></div><div class="code">${code}</div><p class="muted">Of ga naar ${esc(location.host+location.pathname)} en typ de code.</p></section>
+  if(phase=='lobby')return`${LOGO}<div class="row"><span class="badge hot">${MODES[opt.mode]}</span></div><div class="two"><section class="card"><h2>📱 Scan en doe mee</h2><div id="qr"></div><div class="code">${code}</div>${sound?'':'<button class="pink big" id="sound">🔊 Zet eerst het geluid aan</button>'}</section>
    <section class="card"><h2>Spelers (${all().filter(online).length})</h2>${P.size?`<div class="tiles">${all().map(tile).join('')}</div>${teamBoard()}<p>👑 ${boss()?esc(boss().name):'De host'} start het spel op de telefoon.</p>`:'<h1>👋</h1><p>Wie als eerste scant, is de host.</p>'}</section></div>`;
   if(phase=='wheel')return`${head()}<h1>🎡 Rad van fortuin</h1><div class="pointer">▼</div><div class="wheel" id="wheel" style="background:conic-gradient(${WHEEL.map((w,i)=>`${COL[i%5]} ${i*45}deg ${(i+1)*45}deg`).join()})">${WHEEL.map((w,i)=>`<span style="--a:${i*45+22.5}deg">${w[0]}</span>`).join('')}</div><h2 id="prize" style="visibility:hidden">${bonus.text}</h2>`;
   if(phase=='load')return`${head()}<h1>🎧 Plaat wordt gezocht…</h1>${viz()}`;
@@ -639,6 +631,7 @@ function host(){
   if(entering&&phase=='reveal'&&all().some(p=>p.ok))confetti(50);
   $('size').onclick=()=>{big=!big;draw()};
   $('full').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen?.();
+  if($('sound'))$('sound').onclick=()=>{unlock();sound=true;draw()};
   if($('unblock'))$('unblock').onclick=play;
   tick();
  }
@@ -790,7 +783,7 @@ function player(){
  }
  form();
 }
-room?player():landing();
+room?player():host();
 </script>
 </body>
 </html>
