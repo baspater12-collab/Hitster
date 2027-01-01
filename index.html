@@ -381,7 +381,7 @@ function unlock(){
 function host(){
  const ABC='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
  const newCode=()=>Array.from({length:5},()=>rand(ABC)).join('');
- const opt={mode:'bingo',set:'alles',time:0,clip:60,level:'normaal',rounds:15,goal:1,teams:0,jokers:false,steal:false,wheel:true,finale:true,next:'manual',auto:false,sfx:true,duelA:'',duelB:''};
+ const opt={mode:'bingo',set:'alles',time:0,clip:60,level:'normaal',rounds:15,goal:1,teams:0,jokers:false,steal:false,wheel:true,finale:true,next:'manual',auto:true,sfx:true,duelA:'',duelB:''};
  const ALLOWED={mode:Object.keys(MODES),clip:[5,10,20,30,60,0],level:Object.keys(LEVEL),rounds:[5,10,15,20,30,0],goal:[1,2,0],teams:[0,2,3,4],jokers:[true,false],steal:[true,false],wheel:[true,false],finale:[true,false],next:['manual','auto'],auto:[true,false],sfx:[true,false]};
  const ANYTIME=['clip','rounds','jokers','steal','next','auto','sfx','finale','wheel'];
  const P=new Map(),banned=new Set(),used=new Set();
@@ -409,7 +409,7 @@ function host(){
   /* De kamer blijft bestaan als dit scherm herlaadt (12 uur lang) */
  function save(){
   const busy=!['lobby','end'].includes(phase);
-  const data={v:3,at:Date.now(),code,opt,owner,banned:[...banned],used:[...used],custom,busy,
+  const data={v:4,at:Date.now(),code,opt,owner,banned:[...banned],used:[...used],custom,busy,
    round:['load','wheel','guess','judge'].includes(phase)?round-1:round,
    players:all().map(({c,seen,...p})=>({...p,tick:p.need&&R?R.cat:-1}))};
   try{localStorage.setItem('bzh-room-state',JSON.stringify(data))}catch(e){data.custom=null;data.used=[];store('bzh-room-state',JSON.stringify(data))}
@@ -417,7 +417,7 @@ function host(){
  function restore(){
   let d;try{d=JSON.parse(store('bzh-room-state'))}catch(e){}
   if(!d||!d.code||Date.now()-d.at>432e5)return;
-  code=d.code;custom=d.custom||null;if(!d.v)delete d.opt.auto;if(!(d.v>=3)){delete d.opt.clip;delete d.opt.jokers}delete d.opt.time;Object.assign(opt,d.opt);d.banned.forEach(x=>banned.add(x));d.used.forEach(x=>used.add(x));
+  code=d.code;custom=d.custom||null;if(!d.v)delete d.opt.auto;if(!(d.v>=3)){delete d.opt.clip;delete d.opt.jokers}delete d.opt.time;if(!(d.v>=4))delete d.opt.auto;Object.assign(opt,d.opt);d.banned.forEach(x=>banned.add(x));d.used.forEach(x=>used.add(x));
   d.players.forEach(({tick,...p})=>{const i=p.card.findIndex(q=>!q.x&&q.c===tick);if(i>=0)p.card[i].x=true;p.need=false;P.set(p.id,p)});
   if(d.busy&&P.size){round=Math.max(0,d.round);phase='pause'}else all().forEach(fresh);
  }
@@ -675,8 +675,10 @@ function host(){
   phase='judge';if(opt.auto)return confirm();
   update();
  }
- function confirm(){
-  if(phase!='judge')return;
+ // Stand van vóór het nakijken, zodat de host achteraf nog kan aanpassen
+ const KEEP=['score','streak','best','good','secs','total','gain','stolen','lone','need','lines'];
+ let before=new Map();
+ function score(){
   const players=all().filter(inRound),correct=players.filter(p=>p.ok),limit=opt.time||30;
   players.forEach(p=>{
    p.total++;
@@ -691,10 +693,27 @@ function host(){
    if(R.kind=='tl'){p.tl.push(song.y);p.tl.sort((a,b)=>a-b)}
   });
   correct.forEach(p=>{const v=P.get(p.steal);if(v){const n=Math.min(100,v.score);v.score-=n;v.stolen+=n;p.score+=n;p.gain+=n}});
+ }
+ function confirm(){
+  if(phase!='judge')return;
+  before=new Map(all().map(p=>[p.id,{...Object.fromEntries(KEEP.map(k=>[k,p[k]])),tl:[...p.tl],x:p.card.map(q=>!!q.x)}]));
+  score();
   phase='reveal';
   R.last=(opt.mode=='tijd'&&all().some(won))||(opt.mode!='bingo'&&opt.rounds>0&&round>=opt.rounds);
   sfx.reveal();if(!song.uri&&audio.paused)play();
   if(opt.next=='auto'){const ms=opt.mode=='bingo'?12000:9000;nextAt=Date.now()+ms;later('auto',ms,next)}
+  update();
+ }
+ function regrade(id){
+  const t=P.get(id);if(phase!='reveal'||!t||!inRound(t)||!before.has(id))return;
+  // Onthoud welke vakjes al gekozen zijn, zet alles terug en reken opnieuw
+  const picked=new Map(all().map(p=>[p.id,before.has(p.id)?p.card.findIndex((q,i)=>q.x&&!before.get(p.id).x[i]):-1]));
+  all().forEach(p=>{const b=before.get(p.id);if(!b)return;KEEP.forEach(k=>p[k]=b[k]);p.tl=[...b.tl];p.card.forEach((q,i)=>q.x=b.x[i])});
+  t.ok=!t.ok;score();
+  all().forEach(p=>{const i=picked.get(p.id);if(i>=0&&p.ok&&p.need){p.card[i].x=true;p.need=false;p.lines=lines(p.card);if(won(p))p.score+=500}});
+  const winner=all().find(won);
+  R.last=(!!winner&&(opt.mode=='tijd'||opt.mode=='bingo'))||(opt.mode!='bingo'&&opt.rounds>0&&round>=opt.rounds);
+  if(opt.mode=='bingo'&&!winner){clear('finish');overlay=''}
   update();
  }
  function mark(p,i){
@@ -731,6 +750,7 @@ function host(){
   if(c=='show')reveal();
   if(c=='again'&&(phase=='guess'||phase=='reveal')){play()}
   if(c=='done')confirm();
+  if(c=='toggle'&&phase=='reveal')regrade(d.id);
   if(c=='toggle'&&phase=='judge'){const p=P.get(d.id);if(p&&inRound(p)){p.ok=!p.ok;update()}}
   if(c=='year'&&phase=='judge'&&Number.isInteger(d.v)&&d.v>1900&&d.v<2100){song.y=d.v;if(R.kind=='era')R.good=R.label.startsWith('Even')?d.v%2:+(d.v>=2000);if(R.kind=='dec')R.good=R.options[0][1].startsWith('x')?+(d.v%10>=5):Math.floor(d.v/10)*10;phase='guess';reveal()}
   if(c=='set')setOption(d.k,d.v);
@@ -759,8 +779,8 @@ function host(){
  const sets=()=>[...Object.entries(SETS).map(([k,v])=>[k,`${v[0]} (${v[1].length})`]),...(custom?[['eigen',`💚 ${custom.name} (${custom.list.length})`]]:[])];
  function control(){
   return{opt,blocked,missing:missing().map(p=>p.ava+' '+p.name),sp:{on:!!sp.rt,dev:sp.dev||'',devName:sp.devName||'',list:spList,msg:spMsg},pinned:owner===boss().id,sets:sets(),notice,players:all().map(p=>({id:p.id,name:p.name,ava:p.ava,team:p.team,on:online(p)})),
-   judge:phase=='judge'?all().filter(inRound).map(p=>({id:p.id,name:p.name,ava:p.ava,ok:p.ok,answer:say(p,p.ans)+(p.twice&&p.ans2!==null?' / '+say(p,p.ans2):'')})):null,
-   song:phase=='judge'?{a:song.a,t:song.t,y:song.y}:null};
+   judge:phase=='judge'||phase=='reveal'?all().filter(inRound).map(p=>({id:p.id,name:p.name,ava:p.ava,ok:p.ok,answer:say(p,p.ans)+(p.twice&&p.ans2!==null?' / '+say(p,p.ans2):'')})):null,
+   song:phase=='judge'||phase=='reveal'?{a:song.a,t:song.t,y:song.y}:null};
  }
  function sync(){
   const order=ranked(),chief=boss(),aw=phase=='end'?awards():[];
@@ -970,7 +990,9 @@ function player(){
   if(c.blocked)h+='<p class="badge hot">Het grote scherm blokkeert het geluid. Tik daar op “Speel af”.</p>';
   if(lob)h+=btn('start','▶ Start het spel','pink big');
   if(s.phase=='guess')h+=btn('show','👀 Onthul')+btn('again','🔁 Opnieuw afspelen','alt')+btn('skip','⏭ Sla over','alt');
-  if(c.judge)h+=`<h3>${esc(c.song.a)}: ${esc(c.song.t)}</h3><label>Jaar <input id="h_year" type="number" value="${c.song.y}" style="width:6em"></label>${c.judge.map(p=>`<div class="line"><span>${p.ava}</span><span class="name">${esc(p.name)}</span><span>${esc(p.answer)}</span><button data-toggle="${esc(p.id)}">${p.ok?'✅ Goed':'❌ Fout'}</button></div>`).join('')}${btn('done','✔ Goedkeuren en tonen','pink big')}`;
+  const rows=()=>`${c.judge.map(p=>`<div class="line"><span>${p.ava}</span><span class="name">${esc(p.name)}</span><span>${esc(p.answer)}</span><button data-toggle="${esc(p.id)}">${p.ok?'✅ Goed':'❌ Fout'}</button></div>`).join('')}`;
+  if(c.judge&&s.phase=='judge')h+=`<h3>${esc(c.song.a)}: ${esc(c.song.t)}</h3><label>Jaar <input id="h_year" type="number" value="${c.song.y}" style="width:6em"></label>${rows()}${btn('done','✔ Goedkeuren en tonen','pink big')}`;
+  if(c.judge&&s.phase=='reveal')h+=`<h3>Klopt er iets niet? Tik om aan te passen</h3>${rows()}`;
   if(s.phase=='guess')h+=c.missing.length?`<p>⏳ Nog invullen: ${c.missing.map(esc).join(' · ')}</p>`:'<p class="badge hot">✅ Iedereen heeft ingevuld. Tik op Onthul.</p>';
   if(s.phase=='reveal'&&c.missing.length)h+=`<p class="badge hot">⏳ Nog een vakje kiezen: ${c.missing.map(esc).join(' · ')}</p>`;
   if(s.phase=='reveal')h+=btn('next',s.last?'🏆 Naar de uitslag':'▶ Volgende ronde','pink big')+btn('again','🔁 Nog eens horen','alt');
@@ -990,7 +1012,7 @@ function player(){
   if(lob)h+=select('mode','Spel',Object.entries(MODES))+select('set','Muziek',c.sets)+select('level','Moeilijkheid',Object.entries(LEVEL).map(([k,v])=>[k,v.name]))+select('teams','Teams',[[0,'Ieder voor zich'],[2,'2 teams'],[3,'3 teams'],[4,'4 teams']])+(o.mode=='bingo'?select('goal','Bingo bij',[[1,'1 rij'],[2,'2 rijen'],[0,'Volle kaart']]):'')+(o.mode=='duel'?select('duelA','Duellist 1',yes)+select('duelB','Duellist 2',yes):'');
   if(o.mode!='bingo')h+=select('rounds','Aantal rondes',[[5,5],[10,10],[15,15],[20,20],[30,30],[0,'Onbeperkt']]);
   h+=select('clip','Speelduur (boven 30 sec alleen met Spotify)',[[5,'5 sec'],[10,'10 sec'],[20,'20 sec'],[30,'30 sec'],[60,'60 sec'],[0,'Heel nummer']])+select('next','Volgende ronde',[['manual','Handmatig'],['auto','Automatisch']])+'</div>';
-  h+=check('jokers','Jokers')+check('steal','🥷 Punten stelen toestaan')+(o.mode!='bingo'?check('wheel','🎡 Rad van fortuin elke 5e ronde')+check('finale','🏆 Finale met dubbele punten'):'')+check('auto','Automatisch nakijken (uit = jij keurt goed)')+check('sfx','Geluidseffecten');
+  h+=check('jokers','Jokers')+check('steal','🥷 Punten stelen toestaan')+(o.mode!='bingo'?check('wheel','🎡 Rad van fortuin elke 5e ronde')+check('finale','🏆 Finale met dubbele punten'):'')+check('auto','Automatisch goedkeuren (je kunt altijd nog aanpassen)')+check('sfx','Geluidseffecten');
   if(lob)h+='<label class="upload">💚 Eigen Spotify-playlist<br><span class="muted">CSV-bestand van exportify.net</span><br><input type="file" id="h_csv" accept=".csv"></label>';
   h+=`<h3>Spelers</h3>${c.players.map(p=>`<div class="line"><span>${p.ava}</span><span class="name">${esc(p.name)}${p.on?'':' 📵'}</span>${o.teams?`<button data-team="${esc(p.id)}" style="background:${TEAMS[p.team][1]}">${TEAMS[p.team][0]}</button>`:''}${p.id==s.me?'':`<button class="alt" data-kick="${esc(p.id)}" aria-label="Verwijder ${esc(p.name)}">✖</button>`}</div>`).join('')}`;
   if(!lob&&s.phase!='end')h+=btn('lobby','⏹ Stop dit spel','alt');
