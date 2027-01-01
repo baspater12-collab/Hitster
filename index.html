@@ -280,7 +280,7 @@ function unlock(){
 function host(){
  const ABC='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
  const newCode=()=>Array.from({length:5},()=>rand(ABC)).join('');
- const opt={mode:'tijd',set:'alles',time:30,clip:30,level:'normaal',rounds:15,goal:1,teams:0,jokers:true,steal:false,wheel:true,finale:true,next:'manual',auto:true,sfx:true,duelA:'',duelB:''};
+ const opt={mode:'bingo',set:'alles',time:30,clip:30,level:'normaal',rounds:15,goal:1,teams:0,jokers:true,steal:false,wheel:true,finale:true,next:'manual',auto:true,sfx:true,duelA:'',duelB:''};
  const ALLOWED={mode:Object.keys(MODES),time:[0,20,30,45,60],clip:[5,10,20,30],level:Object.keys(LEVEL),rounds:[5,10,15,20,30,0],goal:[1,2,0],teams:[0,2,3,4],jokers:[true,false],steal:[true,false],wheel:[true,false],finale:[true,false],next:['manual','auto'],auto:[true,false],sfx:[true,false]};
  const ANYTIME=['time','clip','rounds','jokers','steal','next','auto','sfx','finale','wheel'];
  const P=new Map(),banned=new Set(),used=new Set();
