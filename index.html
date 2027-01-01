@@ -777,7 +777,12 @@ function host(){
   if(won(p)){
    p.score+=500;R.last=true;clear('auto');nextAt=0;overlay=`<h1>BINGO!</h1><h2>${p.ava} ${esc(p.name)}</h2>`;sfx.win();confetti(220);
    if(opt.goal)later('overlay',6000,()=>{overlay='';draw()});else later('finish',6000,finish);
-  }else if(lines(p.card)>p.lines){flash=`🎉 ${p.name} heeft ${lines(p.card)==1?'een rij':lines(p.card)+' rijen'}!`;sfx.reveal();confetti(60)}
+  }else if(lines(p.card)>p.lines){ // Ook bij 2 rijen of volle kaart is de eerste rij al een bingo
+   const n=lines(p.card),text=n==1?'een rij':n+' rijen';
+   flash=`🎉 BINGO! ${p.name} heeft ${text}. We spelen door voor ${opt.goal?opt.goal+' rijen':'de volle kaart'}!`;
+   overlay=`<h1>BINGO!</h1><h2>${p.ava} ${esc(p.name)} heeft ${text}</h2><p>We spelen door voor ${opt.goal?opt.goal+' rijen':'de volle kaart'}!</p>`;
+   later('overlay',5000,()=>{overlay='';draw()});sfx.win();confetti(160);
+  }
   p.lines=lines(p.card);update();
  }
  function finish(){clear('auto','finish','answer','count');overlay='';nextAt=0;phase='end';stop();sfx.win();update()}
