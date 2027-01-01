@@ -19,6 +19,37 @@ button.off{background:#4a3a85;color:#fff8e7}button:focus-visible,input:focus-vis
 .conf{position:fixed;top:-20px;width:10px;height:18px;pointer-events:none;animation:fall linear forwards}
 @keyframes fall{to{transform:translateY(110vh) rotate(900deg)}}
 @media(prefers-reduced-motion:reduce){.pop{animation:none}.conf{display:none}}
+/* modern */
+body{background:radial-gradient(120% 70% at 50% -10%,#3a2478 0%,#17102f 60%,#100b22 100%) fixed;color:#f7f4ff;padding:24px 16px 48px}
+h1{font-weight:800;letter-spacing:-.03em}
+.logo{font-size:3.4em;margin:0}
+.eq{display:flex;gap:6px;justify-content:center;align-items:flex-end;height:28px;margin:6px 0 20px}
+.eq i{width:9px;border-radius:9px;transform-origin:bottom;animation:eq 1.1s ease-in-out infinite alternate}
+@keyframes eq{to{transform:scaleY(.35)}}
+.lobby{display:grid;gap:16px;max-width:1300px;margin:auto;align-items:start}
+@media(min-width:900px){.lobby{grid-template-columns:minmax(0,2fr) minmax(0,3fr)}}
+.card,.line{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12)}
+.card{border-radius:28px;padding:22px}
+.code{font-size:1.9em;font-weight:800;letter-spacing:.2em;margin:.3em 0 0}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,9em),1fr));gap:10px;text-align:left}
+.grid2 label{font-size:.8em;color:#b9b0dc}
+.grid2 select{display:block;width:100%;margin:4px 0 0;font-size:1.2em;font-weight:800;background:#241a4d;color:#fff;border:1px solid rgba(255,255,255,.18)}
+.check{display:flex;gap:.6em;align-items:center;text-align:left;margin:16px 0}
+.check input{width:1.3em;height:1.3em;accent-color:#3bceac;flex:none;margin:0}
+.upload{display:block;border:2px dashed rgba(255,255,255,.25);border-radius:18px;padding:14px;margin:14px 0;cursor:pointer}
+.upload small{display:block;color:#b9b0dc}
+.upload input{font-size:.75em;padding:0;margin:8px 0 0}
+input::file-selector-button{font:inherit;border:0;border-radius:999px;padding:.4em 1em;margin-right:.8em;background:#fff;color:#17102f}
+button{border-radius:999px;transition:transform .12s,filter .12s}
+button:hover:not(:disabled){filter:brightness(1.1)}button:active:not(:disabled){transform:scale(.96)}
+button.off{background:rgba(255,255,255,.12);color:#fff}
+input:not([type=file]):not([type=checkbox]){background:#fff;color:#17102f}
+#go{display:block;width:min(100%,22em);margin:16px auto 0;padding:.8em;font-size:1.2em}
+.col button{padding:.8em;border-radius:18px}
+.line{border-radius:18px}
+.time{display:inline-grid;place-items:center;width:2.4em;height:2.4em;border-radius:50%;border:5px solid #ffd23f;margin:8px}
+[data-m]{border-radius:14px}
+@media(prefers-reduced-motion:reduce){.eq i{animation:none}}
 </style><body><main id="app"></main>
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
@@ -130,17 +161,19 @@ function parseCSV(text){
  return rows.map(x=>({t:(x[T]||'').split(' - ')[0],a:(x[A]||'').split(/[;,]/)[0],y:parseInt(x[D])})).filter(x=>x.t&&x.a&&x.y>1900);
 }
 
+const LOGO=`<h1 class="logo">Jaartal</h1><div class="eq" aria-hidden="true">${[18,28,22,14,25].map((v,i)=>`<i style="height:${v}px;background:${COL[i]};animation-delay:-${i*.23}s"></i>`).join('')}</div>`;
 const room=new URLSearchParams(location.search).get('room');
 room?player():host();
 
 function host(){
  const code=Math.random().toString(36).slice(2,7).toUpperCase(),P=new Map(),audio=new Audio();
  const opt={mode:'tijd',set:'alles',time:30,level:'normaal',auto:false,big:false};
- let phase='lobby',deck=[],custom=null,song,cat=0,qs=[],round=0,ends=0,ticker,msg='Verbinden…',blocked=false,party=false;
+ let phase='lobby',deck=[],custom=null,song,cat=0,qs=[],round=0,ends=0,ticker,msg='Verbinden…',blocked=false,party=false,sound=false;
  document.body.className='tv';
  const songs=()=>opt.set=='eigen'?custom.list:SETS[opt.set][1];
  const L=()=>[...P.values()].sort((a,b)=>b.score-a.score);
  const won=p=>opt.mode=='bingo'?bingo(p.card):p.tl.length>=GOAL;
+ const boss=()=>[...P.values()].find(p=>p.c&&p.c.open);
  const fresh=p=>Object.assign(p,{tl:[1960+Math.random()*60|0],card:newCard(),score:0,streak:0,g:null,g2:null,ok:null,need:false,gain:0,hint:'',twice:false,jok:{hint:LEVEL[opt.level].jokers,twice:LEVEL[opt.level].jokers}});
  const left=()=>ends?Math.max(0,Math.ceil((ends-Date.now())/1000)):0;
 
@@ -170,7 +203,7 @@ function host(){
  const peer=new Peer('jaartal-'+code);
  peer.on('open',()=>{msg='';draw()});
  peer.on('error',e=>{msg='Verbindingsfout: '+e.type+'. Herlaad de pagina.';draw()});
- peer.on('connection',c=>c.on('data',d=>{
+ peer.on('connection',c=>{c.on('close',()=>{sync();draw()});c.on('data',d=>{
   if(!d||typeof d!='object')return;
   if(typeof d.join=='string'&&typeof d.id=='string'){
    let p=P.get(d.id);
@@ -178,6 +211,7 @@ function host(){
    p.c=c;c.pid=d.id;
   }
   const p=P.get(c.pid);if(!p||p.c!==c)return;
+  if(typeof d.cmd=='string'){if(p===boss())command(d);return}
   if(phase=='guess'&&d.round===round){
    if(d.joker=='hint'&&p.jok.hint>0&&!p.hint){p.jok.hint--;p.hint=hint(p)}
    if(d.joker=='twice'&&p.jok.twice>0&&!p.twice&&p.g===null){p.jok.twice--;p.twice=true}
@@ -186,10 +220,36 @@ function host(){
   if(phase=='reveal'&&p.need&&Number.isInteger(d.m)){const q=p.card[d.m];if(q&&!q.x&&q.c===cat){q.x=true;p.need=false;if(bingo(p.card)){p.score+=500;phase='end';party=true}}}
   sync();draw();
   if(phase=='guess'&&L().every(p=>p.g!==null))reveal();
- }));
+ })});
+ const CHOICES={mode:['tijd','bingo'],time:[0,20,30,45,60],level:Object.keys(LEVEL),auto:[true,false]};
+ function setOption(k,v){
+  if(phase!='lobby'||!(k=='set'?(Object.hasOwn(SETS,v)||(v=='eigen'&&custom)):Object.hasOwn(CHOICES,k)&&CHOICES[k].includes(v)))return;
+  opt[k]=v;deck=[];if(k=='level')P.forEach(fresh);sync();draw();
+ }
+ function useList(list,name){custom={list,name};opt.set='eigen';deck=[];msg='';sync();draw()}
+ function rematch(){P.forEach(fresh);phase='lobby';deck=[];sync();draw()}
+ function toggle(id){const p=P.get(id);if(phase=='judge'&&p){p.ok=!p.ok;sync();draw()}}
+ function setYear(v){if(phase=='judge'&&v>1900&&v<2100){song.y=v;reveal()}}
+ function command(d){
+  const c=d.cmd;
+  if(c=='next'&&['lobby','reveal','fail','guess'].includes(phase))next();
+  if(c=='show')reveal();
+  if(c=='again'&&phase=='guess'){audio.currentTime=0;play()}
+  if(c=='done')confirm_();
+  if(c=='toggle')toggle(d.id);
+  if(c=='year'&&Number.isInteger(d.v))setYear(d.v);
+  if(c=='set')setOption(d.k,d.v);
+  if(c=='more'&&phase=='end')rematch();
+  if(c=='csv'&&phase=='lobby'&&Array.isArray(d.list)){
+   const list=d.list.slice(0,3000).filter(x=>x&&typeof x.t=='string'&&typeof x.a=='string'&&Number.isInteger(x.y));
+   if(list.length)useList(list,String(d.name).slice(0,60));
+  }
+ }
+ const control=()=>({opt,blocked,sets:[...Object.entries(SETS).map(([k,v])=>[k,v[0]]),...(custom?[['eigen',custom.name]]:[])],
+  song:phase=='judge'?{a:song.a,t:song.t,y:song.y}:null,judge:phase=='judge'?L().map(p=>({id:p.id,name:p.name,ava:p.ava,answer:answer(p),ok:p.ok})):null});
  function sync(){
-  const order=L();
-  order.forEach((p,i)=>p.c.open&&p.c.send({phase,round,mode:opt.mode,cat,q:qs[cat]&&{q:qs[cat].q,o:qs[cat].o,type:qs[cat].type},tl:p.tl,card:p.card,need:p.need,g:p.g,ok:p.ok,gain:p.gain,score:p.score,streak:p.streak,rank:i+1,of:order.length,name:p.name,ava:p.ava,hint:p.hint,twice:p.twice,jok:p.jok,win:won(p),left:phase=='guess'?left():0}));
+  const order=L(),chief=boss();
+  order.forEach((p,i)=>p.c.open&&p.c.send({ctl:p===chief?control():null,phase,round,mode:opt.mode,cat,q:qs[cat]&&{q:qs[cat].q,o:qs[cat].o,type:qs[cat].type},tl:p.tl,card:p.card,need:p.need,g:p.g,ok:p.ok,gain:p.gain,score:p.score,streak:p.streak,rank:i+1,of:order.length,name:p.name,ava:p.ava,hint:p.hint,twice:p.twice,jok:p.jok,win:won(p),left:phase=='guess'?left():0}));
  }
  const find=s=>new Promise(done=>{
   const f='cb'+Date.now(),el=document.createElement('script');
@@ -199,7 +259,7 @@ function host(){
   el.src=`https://itunes.apple.com/search?country=NL&entity=song&limit=10&term=${encodeURIComponent(s.a+' '+s.t)}&callback=${f}`;
   document.body.append(el);
  });
- const play=()=>audio.play().then(()=>{blocked=false}).catch(()=>{blocked=true;draw()});
+ const play=()=>audio.play().then(()=>{if(blocked){blocked=false;sync();draw()}}).catch(()=>{blocked=true;sync();draw()});
  function stop(){clearInterval(ticker);ends=0}
  async function next(){
   if(phase=='load')return;
@@ -208,7 +268,7 @@ function host(){
   if(L().some(won)){phase='end';party=true;sync();return draw()}
   phase='load';sync();draw();
   let url;for(let i=0;i<5&&!url;i++){if(!deck.length)deck=shuffle([...songs()]);song=deck.pop();url=await find(song)}
-  if(!url){phase='fail';return draw()}
+  if(!url){phase='fail';sync();return draw()}
   round++;qs=questions();cat=Math.random()*5|0;
   L().forEach(p=>Object.assign(p,{g:null,g2:null,ok:null,gain:0,hint:'',twice:false}));
   phase='guess';
@@ -241,14 +301,15 @@ function host(){
   const url=location.href.split(/[?#]/)[0]+'?room='+code;
   document.body.classList.toggle('big',opt.big);
   const winners=L().filter(won).map(p=>p.ava+' '+esc(p.name)).join(' en ');
-  let h=phase=='lobby'?'<h1>Jaartal</h1>':'';
+  let h=phase=='lobby'?LOGO:'';
   h+=msg?`<p>${esc(msg)}</p>`:'';
   if(phase=='lobby'){
-   h+=`<p>Scan om mee te doen (de host ook, met de eigen telefoon)</p><div id="qr"></div><p>Kamer ${code}</p>
-   <div class="row">${select('mode','Spel',[['tijd','Muziektijdlijn'],['bingo','Bingo']])}${select('set','Muziek',[...Object.entries(SETS).map(([k,v])=>[k,v[0]]),...(custom?[['eigen',esc(custom.name)]]:[])])}${select('time','Speeltijd',[[0,'Geen limiet'],[20,'20 sec'],[30,'30 sec'],[45,'45 sec'],[60,'60 sec']])}${select('level','Niveau',Object.entries(LEVEL).map(([k,v])=>[k,v.name]))}</div>
-   <div class="row"><label><input type="checkbox" id="auto" ${opt.auto?'checked':''}> Automatisch nakijken (handig als de host meespeelt)</label></div>
-   <div class="row"><button class="off" id="big">${opt.big?'Gewone tekst':'Grotere tekst'}</button><button class="off" id="full">Volledig scherm</button></div>
-   <p><label>Eigen playlist (CSV van exportify.net) <input type="file" id="csv" accept=".csv"></label></p>${board()}${P.size?'<button id="go">Start het spel</button>':''}`;
+   h+=`<div class="lobby"><section class="card"><h2>Scan om mee te doen</h2><div id="qr"></div><p class="code">${code}</p><p>Wie als eerste scant, is de host.</p>${boss()?`<p>Host: ${boss().ava} ${esc(boss().name)}</p>`:''}<button class="${sound?'off':''}" id="sound">${sound?'Geluid staat aan ✔':'Zet eerst het geluid aan'}</button></section>
+   <section class="card"><div class="grid2">${select('mode','Spel',[['tijd','Muziektijdlijn'],['bingo','Bingo']])}${select('set','Muziek',[...Object.entries(SETS).map(([k,v])=>[k,v[0]]),...(custom?[['eigen',esc(custom.name)]]:[])])}${select('time','Speeltijd',[[0,'Geen limiet'],[20,'20 sec'],[30,'30 sec'],[45,'45 sec'],[60,'60 sec']])}${select('level','Niveau',Object.entries(LEVEL).map(([k,v])=>[k,v.name]))}</div>
+   <label class="check"><input type="checkbox" id="auto" ${opt.auto?'checked':''}> Automatisch nakijken (handig als de host meespeelt)</label>
+   <label class="upload">Eigen Spotify-playlist<small>Kies het CSV-bestand van exportify.net</small><input type="file" id="csv" accept=".csv"></label>
+   <button class="off" id="big">${opt.big?'Gewone tekst':'Grotere tekst'}</button><button class="off" id="full">Volledig scherm</button>
+   ${board()}${P.size?'<button id="go">Start het spel</button>':'<p>Wachten op spelers…</p>'}</section></div>`;
   }
   if(phase=='load')h+='<h1>Nummer zoeken…</h1>';
   if(phase=='fail')h+='<p>Geen muziek gevonden. Controleer het internet.</p><button id="go">Opnieuw proberen</button>';
@@ -259,18 +320,19 @@ function host(){
   app.innerHTML=h;
   if(party){party=false;confetti()}
   if($('qr'))new QRCode($('qr'),{text:url,width:300,height:300});
-  ['mode','set','time','level'].forEach(k=>{const e=$('o_'+k);if(e)e.onchange=()=>{opt[k]=k=='time'?+e.value:e.value;deck=[];if(k=='level')P.forEach(fresh);sync();draw()}});
-  if($('auto'))$('auto').onchange=e=>{opt.auto=e.target.checked};
+  ['mode','set','time','level'].forEach(k=>{const e=$('o_'+k);if(e)e.onchange=()=>setOption(k,k=='time'?+e.value:e.value)});
+  if($('auto'))$('auto').onchange=e=>setOption('auto',e.target.checked);
   if($('big'))$('big').onclick=()=>{opt.big=!opt.big;draw()};
   if($('full'))$('full').onclick=()=>document.documentElement.requestFullscreen?.();
-  if($('csv'))$('csv').onchange=async e=>{const file=e.target.files[0];if(!file)return;const list=parseCSV(await file.text());if(list.length){custom={list,name:file.name};opt.set='eigen';deck=[];msg=''}else msg='Geen nummers gevonden. Gebruik een CSV van Exportify.';draw()};
-  app.querySelectorAll('[data-j]').forEach(b=>b.onclick=()=>{const p=P.get(b.dataset.j);p.ok=!p.ok;draw()});
+  if($('csv'))$('csv').onchange=async e=>{const file=e.target.files[0];if(!file)return;const list=parseCSV(await file.text());if(list.length)useList(list,file.name);else{msg='Geen nummers gevonden. Gebruik een CSV van Exportify.';draw()}};
+  app.querySelectorAll('[data-j]').forEach(b=>b.onclick=()=>toggle(b.dataset.j));
   if($('done'))$('done').onclick=confirm_;
-  if($('yr'))$('yr').onchange=e=>{const v=parseInt(e.target.value);if(v>1900){song.y=v;reveal()}};
+  if($('yr'))$('yr').onchange=e=>setYear(parseInt(e.target.value));
+  if($('sound'))$('sound').onclick=()=>{audio.src='data:audio/wav;base64,UklGRiYAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQIAAAAAAA==';audio.play().catch(()=>{});sound=true;draw()};
   if($('go'))$('go').onclick=()=>{audio.play().catch(()=>{});next()};
   if($('again'))$('again').onclick=()=>{audio.currentTime=0;play()};
   if($('show'))$('show').onclick=reveal;
-  if($('more'))$('more').onclick=()=>{P.forEach(fresh);phase='lobby';deck=[];sync();draw()};
+  if($('more'))$('more').onclick=rematch;
  }
  draw();
 }
@@ -281,7 +343,7 @@ function player(){
  id=store('jid')||Math.random().toString(36).slice(2);store('jid',id);
  name=store('jname')||'';if(AVA.includes(store('java')))ava=store('java');
  function join(){
-  app.innerHTML=`<h1>Jaartal</h1><input id="n" maxlength="16" placeholder="Je naam" value="${esc(name)}"><div class="row">${AVA.map(a=>`<button class="${a==ava?'':'off'}" data-a="${a}">${a}</button>`).join('')}</div><button id="j">Doe mee</button>`;
+  app.innerHTML=`${LOGO}<input id="n" maxlength="16" placeholder="Je naam" value="${esc(name)}"><div class="row">${AVA.map(a=>`<button class="${a==ava?'':'off'}" data-a="${a}">${a}</button>`).join('')}</div><button id="j">Doe mee</button>`;
   app.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{name=$('n').value;ava=b.dataset.a;join()});
   $('j').onclick=connect;
  }
@@ -302,10 +364,35 @@ function player(){
  }
  setInterval(()=>{if($('time')&&deadline)$('time').textContent=Math.max(0,Math.ceil((deadline-Date.now())/1000))},250);
  const send=o=>conn.send({...o,round:s.round});
+ const cmd=(c,o={})=>conn.send({cmd:c,...o});
+ function panel(){
+  const c=s.ctl;if(!c)return'';
+  const btn=(id,text,off)=>`<button ${off?'class="off" ':''}data-c="${id}">${text}</button>`;
+  const select=(k,label,items)=>`<label>${label}<select id="h_${k}" data-k="${k}">${items.map(([v,t])=>`<option value="${v}" ${String(c.opt[k])==v?'selected':''}>${esc(t)}</option>`).join('')}</select></label>`;
+  let h='<section class="card" style="margin-top:20px"><h2>👑 Jij bent de host</h2>';
+  if(c.blocked)h+='<p>De tv blokkeert het geluid. Druk op de tv op Speel.</p>';
+  if(s.phase=='lobby')h+=`<div class="grid2">${select('mode','Spel',[['tijd','Muziektijdlijn'],['bingo','Bingo']])}${select('set','Muziek',c.sets)}${select('time','Speeltijd',[[0,'Geen limiet'],[20,'20 sec'],[30,'30 sec'],[45,'45 sec'],[60,'60 sec']])}${select('level','Niveau',Object.entries(LEVEL).map(([k,v])=>[k,v.name]))}</div>
+   <label class="check"><input type="checkbox" id="h_auto" ${c.opt.auto?'checked':''}> Automatisch nakijken (dan zie je het antwoord niet eerder)</label>
+   <label class="upload">Eigen Spotify-playlist<small>CSV-bestand van exportify.net</small><input type="file" id="h_csv" accept=".csv"></label>${btn('next','Start het spel')}`;
+  if(s.phase=='guess')h+=btn('show','Onthul')+btn('again','Opnieuw afspelen',1)+btn('next','Sla over',1);
+  if(c.judge)h+=`<h2>${esc(c.song.a)}: ${esc(c.song.t)}</h2><label>Jaar <input id="h_year" type="number" value="${c.song.y}" style="width:6em"></label>${c.judge.map(p=>`<div class="line">${p.ava}<span class="name">${esc(p.name)}</span><span>${p.answer}</span><button data-j="${esc(p.id)}">${p.ok?'✅ Goed':'❌ Fout'}</button></div>`).join('')}${btn('done','Bevestig')}`;
+  if(s.phase=='reveal')h+=btn('next','Volgende nummer');
+  if(s.phase=='fail')h+='<p>Geen muziek gevonden.</p>'+btn('next','Opnieuw proberen');
+  if(s.phase=='end')h+=btn('more','Nog een potje');
+  return h+'</section>';
+ }
+ function wire(){
+  app.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{b.disabled=true;cmd(b.dataset.c)});
+  app.querySelectorAll('[data-j]').forEach(b=>b.onclick=()=>cmd('toggle',{id:b.dataset.j}));
+  app.querySelectorAll('[data-k]').forEach(e=>e.onchange=()=>cmd('set',{k:e.dataset.k,v:e.dataset.k=='time'?+e.value:e.value}));
+  if($('h_auto'))$('h_auto').onchange=e=>cmd('set',{k:'auto',v:e.target.checked});
+  if($('h_year'))$('h_year').onchange=e=>cmd('year',{v:parseInt(e.target.value)});
+  if($('h_csv'))$('h_csv').onchange=async e=>{const f=e.target.files[0];if(!f)return;const list=parseCSV(await f.text());if(list.length)cmd('csv',{list,name:f.name});else alert('Geen nummers gevonden. Gebruik een CSV van Exportify.')};
+ }
  function draw(){
   // Ingetypte tekst bewaren als het scherm ververst.
   const typed={},focus=document.activeElement?.id;
-  app.querySelectorAll('input').forEach(e=>typed[e.id]=e.value);
+  app.querySelectorAll('#y,#y2').forEach(e=>typed[e.id]=e.value);
   const guess=s.phase=='guess',open=guess&&s.g===null,twice=s.twice||armed;
   let h=`<h2>${s.ava} ${esc(s.name)}</h2><p>${s.score} punten, plek ${s.rank} van ${s.of}${s.streak>1?` 🔥${s.streak}`:''}</p>`;
   if(s.phase=='lobby')h+='<p>Je doet mee. Kijk naar de tv.</p>';
@@ -326,8 +413,9 @@ function player(){
   }
   if(s.mode=='bingo')h+='<br>'+grid(s.card,s.need?s.cat:null,'min(16vw,72px)');
   else if(!guess)h+=`<div class="row">${s.tl.map(y=>`<span class="c">${y}</span>`).join('')}</div>`;
-  app.innerHTML=h;
-  app.querySelectorAll('input').forEach(e=>{if(typed[e.id])e.value=typed[e.id]});
+  app.innerHTML=h+panel();
+  app.querySelectorAll('#y,#y2').forEach(e=>{if(typed[e.id])e.value=typed[e.id]});
+  wire();
   if(focus&&$(focus))$(focus).focus();
   if(s.win&&!cheered){cheered=true;confetti()}
   if($('hint'))$('hint').onclick=()=>send({joker:'hint'});
