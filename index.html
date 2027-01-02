@@ -564,7 +564,7 @@ function host(){
  let owner=store('bzh-owner')||'';
  const boss=()=>{const o=P.get(owner);return o&&online(o)?o:all().find(online)};
  const inRound=p=>R&&R.who.includes(p.id);
- const LIVES=3,alive=p=>p.lives>0;
+ const LIVES=6,alive=p=>p.lives>0;
  const endless=()=>opt.mode=='bingo'||opt.mode=='afval'; // geen vast aantal rondes
  const noExtras=()=>['bingo','afval','gok'].includes(opt.mode); // geen rad of finale
  // Over als er (bijna) niemand meer in leven is
