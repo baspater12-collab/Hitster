@@ -45,6 +45,13 @@ input,select{background:#fff;color:var(--ink);font-weight:800}
 .line{display:flex;flex-wrap:wrap;gap:.6em;align-items:center;background:#ffffff14;border-radius:16px;padding:.35em .8em;margin:6px 0;text-align:left}
 .line .name{flex:1;font-weight:800;min-width:4em}.pts{font-weight:800;font-variant-numeric:tabular-nums;color:var(--yellow)}
 .line button{margin:0;padding:.3em .7em;box-shadow:none}
+.answer{background:#2ef2c226;border:2px solid var(--teal);border-radius:16px;padding:.35em .8em;margin:0 0 8px;font-size:1.25em;font-weight:800}
+.res h3{text-align:left;margin:10px 0 2px}
+.res .line{display:grid;grid-template-columns:2em 1.6em minmax(5em,1fr) minmax(0,1.3fr) auto 3.2em;margin:4px 0;border-left:8px solid transparent}
+.res .line.good{border-left-color:var(--teal);background:#2ef2c21f}.res .line.bad{border-left-color:var(--pink)}
+.res .gain{font-weight:800;text-align:right;white-space:nowrap}.res .line .pts{text-align:right}
+.judge .line{display:grid;grid-template-columns:1.6em minmax(0,1fr) minmax(0,1fr) auto;gap:.4em;padding:.25em .5em;margin:4px 0;font-size:.95em}
+.judge .line span{overflow-wrap:anywhere}
 .year{font-size:clamp(3.5em,11vw,7em);font-weight:800;line-height:1;color:var(--yellow);text-shadow:0 0 30px #ffb03d99}
 .art{width:min(34vh,60vw);aspect-ratio:1;border-radius:24px;box-shadow:0 0 50px #ff3d9a77}.enter .art{animation:flip .7s}
 @keyframes flip{from{transform:rotateY(90deg)}}
@@ -1095,6 +1102,19 @@ function makeRound(){
  const top=()=>`<div class="bar"><span class="logo" style="font-size:1.4em">Bas zijn Hitquiz</span><span class="badge">${MODES[opt.mode]}</span><span class="badge">Ronde ${round}${opt.rounds&&!endless()?' / '+opt.rounds:''}</span>${R&&R.finale?'<span class="badge hot">🏆 FINALE: dubbele punten</span>':''}${bonus&&phase!='wheel'?`<span class="badge hot">${bonus.icon} ${bonus.text}</span>`:''}<span class="badge">Kamer ${code}</span></div>`;
  const nearly=()=>{if(opt.mode!='bingo'||phase=='end')return'';const n=all().filter(p=>almost(p.card,opt.goal));return n.length?`<div class="row"><span class="badge hot">🔥 Bijna bingo! ${n.map(p=>p.ava+' '+esc(p.name)).join(' · ')}</span></div>`:''};
  const head=()=>top()+nearly();
+ // Het goede antwoord in gewone woorden
+ const solution=()=>{
+  if(R.kind=='artist')return song.a;if(R.kind=='title')return song.t;if(R.kind=='year'||R.kind=='tl')return song.y;
+  const o=(R.options||[]).find(x=>x[0]===R.good);return o?o[1]:song.y;
+ };
+ // Uitslag van de ronde: eerst wie goed zat, dan wie fout zat
+ function results(){
+  const list=ranked();
+  const row=(p,i)=>`<div class="line${p.ok===true?' good':p.ok===false?' bad':''}" data-id="${esc(p.id)}"><span>${['🥇','🥈','🥉'][i]||i+1+'.'}</span><span>${p.ava}</span><span class="name">${esc(p.name)}${online(p)?'':' 📵'}</span>
+   <span>${p.said!=null&&p.ok!==null?esc(p.said):''} ${detail(p)}</span><span class="gain">${p.ok===true?`+${p.gain}${p.double?' ✌️':''}${p.lone?' 🦄':''}`:p.gain<0?p.gain:''}${p.stolen?` 🥷 -${p.stolen}`:''}</span><span class="pts">${p.score}</span></div>`;
+  const group=(title,ok)=>{const rows=list.map((p,i)=>(p.ok===true?true:p.ok===false?false:null)===ok?row(p,i):'').filter(Boolean);return rows.length?`<h3>${title} (${rows.length})</h3>${rows.join('')}`:''};
+  return`<div class="res"><div class="answer">✔ Goede antwoord: ${esc(solution())}</div>${group('✅ Goed',true)}${group('❌ Fout',false)}${group('👀 Kijkt mee',null)}</div>`;
+ }
  function view(){
   if(phase=='lobby')return`${LOGO}<div class="row"><span class="badge hot">${MODES[opt.mode]}</span></div><div class="two"><section class="card"><h2>📱 Scan en doe mee</h2><div id="qr"></div><div class="code">${code}</div>${sound?'':'<button class="pink big" id="sound">🔊 Zet eerst het geluid aan</button>'}</section>
    <section class="card"><h2>Spelers (${all().filter(online).length})</h2>${P.size?`<div class="tiles">${all().map(tile).join('')}</div>${teamBoard()}<p>👑 ${boss()?esc(boss().name):'De host'} start het spel op de telefoon.</p>`:'<h1>👋</h1><p>Wie als eerste scant, is de host.</p>'}</section></div>`;
@@ -1112,7 +1132,7 @@ function makeRound(){
   }
   if(phase=='judge')return`${head()}<h1>🧐 De host kijkt na…</h1><h2>${esc(song.a)}: ${esc(song.t)} (${song.y})</h2>${all().filter(inRound).map(p=>`<div class="line"><span>${p.ava}</span><span class="name">${esc(p.name)}</span><span>${esc(p.said||'')}</span><span>${p.ok?'✅':'❌'}</span></div>`).join('')}`;
   if(phase=='reveal')return`${head()}${flash?`<h2>${esc(flash)}</h2>`:''}${song.url&&(opt.clip==0||opt.clip>30)?`<p class="badge">⚠️ Alleen een fragment van 30 sec: ${spOn()?'Spotify speelde dit nummer niet. '+esc(spMsg):'Spotify is niet gekoppeld.'}</p>`:''}${tidbit()?`<div class="row"><span class="badge hot">📊 ${esc(tidbit())}</span></div>`:''}<div class="two"><section>${song.art?`<img class="art" src="${esc(song.art)}" alt="Albumhoes">`:'<h1>💿</h1>'}<div class="year">${song.y}</div><h2>${esc(song.t)}</h2><h3>${esc(song.a)}</h3></section>
-    <section>${board(p=>(p.said!=null?`<span class="chip">${esc(p.said)}</span>`:'')+detail(p)+(p.ok===true?`<span>✅ +${p.gain}${p.double?' ✌️':''}${p.lone?' 🦄':''}</span>`:p.ok===false?`<span>❌${p.gain<0?' '+p.gain:''}</span>`:'')+(p.stolen?`<span>🥷 -${p.stolen}</span>`:''))}${teamBoard()}
+    <section>${results()}${teamBoard()}
     <p class="muted">${missing().length?`⏳ Nog een vakje kiezen: ${names(missing())}<br>`:''}${choosing()?'🎉 De host kiest: doorgaan of stoppen.':nextAt?'Volgende ronde over <span id="auto"></span>':'De host gaat verder.'}</p></section></div>`;
   // einde
   const list=ranked(),teams=opt.teams?teamList().sort((a,b)=>b.score-a.score):null,winners=list.filter(won);
@@ -1278,7 +1298,7 @@ function player(){
   if(lob)h+=btn('start','▶ Start het spel','pink big');
   if(s.phase=='bet')h+=btn('show','▶ Start het nummer','pink big');
   if(s.phase=='guess')h+=btn('show','👀 Onthul')+btn('again','🔁 Opnieuw afspelen','alt')+btn('skip','⏭ Sla over','alt');
-  const rows=()=>`${c.judge.map(p=>`<div class="line"><span>${p.ava}</span><span class="name">${esc(p.name)}</span><span>${esc(p.answer)}</span><button data-toggle="${esc(p.id)}">${p.ok?'✅ Goed':'❌ Fout'}</button></div>`).join('')}`;
+  const rows=()=>`<div class="judge">${c.judge.map(p=>`<div class="line"><span>${p.ava}</span><span class="name">${esc(p.name)}</span><span>${esc(p.answer)}</span><button data-toggle="${esc(p.id)}">${p.ok?'✅':'❌'}</button></div>`).join('')}</div>`;
   if(c.judge&&s.phase=='judge')h+=`<h3>${esc(c.song.a)}: ${esc(c.song.t)}</h3><label>Jaar <input id="h_year" type="number" value="${c.song.y}" style="width:6em"></label>${rows()}${btn('done','✔ Goedkeuren en tonen','pink big')}`;
   if(c.judge&&s.phase=='reveal')h+=`<h3>Klopt er iets niet? Tik om aan te passen</h3>${rows()}`;
   if(s.phase=='guess')h+=c.missing.length?`<p>⏳ Nog invullen: ${c.missing.map(esc).join(' · ')}</p>`:'<p class="badge hot">✅ Iedereen heeft ingevuld!</p>';
