@@ -109,6 +109,7 @@ summary{cursor:pointer;font-weight:800;padding:6px}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/mqtt@4.3.8/dist/mqtt.min.js"></script>
 <script>
+window.addEventListener('error',function(e){var a=document.getElementById('app');if(a&&!a.innerHTML)a.innerHTML='<h2>Er ging iets mis</h2><p>'+String(e.message).replace(/[<>&]/g,'')+'</p><p>Maak hier een foto van en herlaad de pagina.</p>'});
 'use strict';
 /* ---------- Muziek: jaar|artiest|titel|labels (n=Nederlands, f=feest, r=rock, d=dance) ---------- */
 const parseList=s=>s.trim().split('\n').map(l=>{const[y,a,t,g='']=l.split('|');return{y:+y,a,t,g}});
@@ -513,6 +514,8 @@ const GOAL=10,FREE=12;
 
 /* ---------- Hulpjes ---------- */
 const $=id=>document.getElementById(id),app=$('app');
+// Object.hasOwn bestaat niet op oudere tv-browsers
+const has=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const rand=a=>a[Math.random()*a.length|0];
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
@@ -576,7 +579,7 @@ function host(){
   return mixList;
  };
  const setName=()=>opt.set=='eigen'&&custom?custom.name:String(opt.set).split(',').map(id=>(SETS[id]||SETS.alles)[0]).join(' + ');
- const validSet=v=>v=='eigen'?!!custom:String(v).split(',').every(id=>Object.hasOwn(SETS,id));
+ const validSet=v=>v=='eigen'?!!custom:String(v).split(',').every(id=>has(SETS,id));
  const online=p=>!!(p.c&&p.c.open&&Date.now()-p.seen<10000);
  const all=()=>[...P.values()];
  const ranked=()=>all().sort((a,b)=>(opt.mode=='afval'?b.lives-a.lives:0)||b.score-a.score||b.good-a.good);
@@ -1009,7 +1012,7 @@ function makeRound(){
   if(phase!='lobby'&&!ANYTIME.includes(k))return;
   if(k=='set'){if(typeof v!='string'||!validSet(v))return}
   else if(k=='duelA'||k=='duelB'){if(!P.has(v))return}
-  else if(!Object.hasOwn(ALLOWED,k)||!ALLOWED[k].includes(v))return;
+  else if(!has(ALLOWED,k)||!ALLOWED[k].includes(v))return;
   opt[k]=v;
   if(k=='clip'&&['guess','judge','reveal'].includes(phase))clipTimer();
   if(k=='level'||(k=='jokers'&&v))all().forEach(p=>p.jok=jokers());
@@ -1215,7 +1218,9 @@ function makeRound(){
  // Wie valt weg of komt terug?
  let presence='';
  setInterval(()=>{const now=all().map(p=>+online(p)).join('');if(now!==presence){presence=now;countdown();update()}},2000);
- restore();open();draw();if(sp.rt)spDevices();
+ // Een bewaarde kamer die niet meer te lezen is, mag nooit een leeg scherm geven
+ try{restore()}catch(e){console.error(e);P.clear();phase='lobby';try{localStorage.removeItem('bzh-room-state')}catch(x){}}
+ open();draw();if(sp.rt)spDevices();
 }
 
 /* ---------- Telefoon van een speler (de eerste speler is ook host) ---------- */
