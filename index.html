@@ -52,6 +52,8 @@ input,select{background:#fff;color:var(--ink);font-weight:800}
 .res .gain{font-weight:800;text-align:right;white-space:nowrap}.res .line .pts{text-align:right}
 .judge .line{display:grid;grid-template-columns:1.6em minmax(0,1fr) minmax(0,1fr) auto;gap:.4em;padding:.25em .5em;margin:4px 0;font-size:.95em}
 .judge .line span{overflow-wrap:anywhere}
+.menu{display:grid;grid-template-columns:1fr 1fr;gap:8px}.menu button{margin:0;border-radius:18px;padding:.7em .5em;line-height:1.25}.menu.music button{padding:.55em .4em;font-size:.82em}
+.menu small{display:block;font-weight:600;font-size:.72em;opacity:.85}
 .year{font-size:clamp(3.5em,11vw,7em);font-weight:800;line-height:1;color:var(--yellow);text-shadow:0 0 30px #ffb03d99}
 .art{width:min(34vh,60vw);aspect-ratio:1;border-radius:24px;box-shadow:0 0 50px #ff3d9a77}.enter .art{animation:flip .7s}
 @keyframes flip{from{transform:rotateY(90deg)}}
@@ -123,30 +125,30 @@ const SONGS=parseList(`
 1967|Procol Harum|A Whiter Shade of Pale
 1967|Aretha Franklin|Respect
 1967|Van Morrison|Brown Eyed Girl
-1968|The Beatles|Hey Jude
+1968|The Beatles|Hey Jude|v
 1969|The Beatles|Come Together|r
 1969|Shocking Blue|Venus|nr
 1969|The Jackson 5|I Want You Back|f
 1969|Creedence Clearwater Revival|Proud Mary|r
-1969|Neil Diamond|Sweet Caroline|f
+1969|Neil Diamond|Sweet Caroline|fv
 1970|Free|All Right Now|r
 1970|The Beatles|Let It Be
-1970|Black Sabbath|Paranoid|r
+1970|Black Sabbath|Paranoid|rv
 1971|John Lennon|Imagine
 1971|Led Zeppelin|Stairway to Heaven|r
 1971|The Who|Baba O'Riley|r
 1972|Stevie Wonder|Superstition
-1972|Deep Purple|Smoke on the Water|r
+1972|Deep Purple|Smoke on the Water|rv
 1972|David Bowie|Starman|r
-1973|Golden Earring|Radar Love|nr
+1973|Golden Earring|Radar Love|nrv
 1973|Elton John|Crocodile Rock
 1973|Dolly Parton|Jolene
 1974|ABBA|Waterloo|f
 1974|George McCrae|Rock Your Baby|d
-1974|Carl Douglas|Kung Fu Fighting|fd
+1974|Carl Douglas|Kung Fu Fighting|fdg
 1975|Queen|Bohemian Rhapsody|r
 1975|KC and The Sunshine Band|That's the Way (I Like It)|fd
-1976|ABBA|Dancing Queen|fd
+1976|ABBA|Dancing Queen|fdg
 1976|Eagles|Hotel California|r
 1976|Boston|More Than a Feeling|r
 1976|André Hazes|Eenzame Kerst|n
@@ -154,24 +156,24 @@ const SONGS=parseList(`
 1977|Fleetwood Mac|Dreams
 1977|David Bowie|Heroes|r
 1977|Normaal|Oerend hard|n
-1978|Village People|Y.M.C.A.|fd
-1978|Herman Brood|Saturday Night|nr
+1978|Village People|Y.M.C.A.|fdg
+1978|Herman Brood|Saturday Night|nrg
 1978|Gloria Gaynor|I Will Survive|fd
 1978|Earth, Wind & Fire|September|fd
 1978|Chic|Le Freak|fd
 1978|Queen|Don't Stop Me Now|fr
-1978|Luv'|Trojan Horse|nf
+1978|Luv'|Trojan Horse|nfg
 1979|Michael Jackson|Don't Stop 'Til You Get Enough|d
 1979|Pink Floyd|Another Brick in the Wall|r
 1979|The Knack|My Sharona|r
 1979|The Police|Message in a Bottle|r
 1979|Sister Sledge|We Are Family|fd
 1979|Sugarhill Gang|Rapper's Delight|h
-1980|AC/DC|Back in Black|r
+1980|AC/DC|Back in Black|rv
 1980|Queen|Another One Bites the Dust|r
 1980|Diana Ross|Upside Down|d
 1981|Soft Cell|Tainted Love|d
-1981|Journey|Don't Stop Believin'|r
+1981|Journey|Don't Stop Believin'|rv
 1981|Kim Wilde|Kids in America
 1981|Golden Earring|Twilight Zone|nr
 1981|André Hazes|Een beetje verliefd|n
@@ -191,7 +193,7 @@ const SONGS=parseList(`
 1983|Cyndi Lauper|Girls Just Want to Have Fun|f
 1983|David Bowie|Let's Dance|d
 1983|Toontje Lager|Stiekem gedanst|n
-1984|Wham!|Wake Me Up Before You Go-Go|f
+1984|Wham!|Wake Me Up Before You Go-Go|fg
 1984|Frank Boeijen Groep|Zwart Wit|n
 1984|Klein Orkest|Over de muur|n
 1984|Van Halen|Jump|r
@@ -201,82 +203,82 @@ const SONGS=parseList(`
 1985|a-ha|Take On Me|d
 1985|Tears for Fears|Everybody Wants to Rule the World
 1985|Simple Minds|Don't You (Forget About Me)|r
-1986|Bon Jovi|Livin' on a Prayer|rf
-1986|Europe|The Final Countdown|rf
+1986|Bon Jovi|Livin' on a Prayer|rfv
+1986|Europe|The Final Countdown|rfvg
 1986|Run-DMC|Walk This Way|h
 1986|Beastie Boys|Fight for Your Right|h
 1986|Madonna|Papa Don't Preach
 1987|Whitney Houston|I Wanna Dance with Somebody|fd
-1987|Rick Astley|Never Gonna Give You Up|d
+1987|Rick Astley|Never Gonna Give You Up|dg
 1987|Michael Jackson|Smooth Criminal|d
 1987|Salt-N-Pepa|Push It|h
 1987|VOF de Kunst|Eén kopje koffie|n
-1988|Guns N' Roses|Sweet Child o' Mine|r
-1988|Kylie Minogue|I Should Be So Lucky
+1988|Guns N' Roses|Sweet Child o' Mine|rv
+1988|Kylie Minogue|I Should Be So Lucky|g
 1989|Madonna|Like a Prayer
-1989|Technotronic|Pump Up the Jam|fd
-1990|MC Hammer|U Can't Touch This|fh
-1990|Vanilla Ice|Ice Ice Baby|fh
+1989|Technotronic|Pump Up the Jam|fdv
+1990|MC Hammer|U Can't Touch This|fhg
+1990|Vanilla Ice|Ice Ice Baby|fhg
 1991|Gordon|Kon ik maar even bij je zijn|n
-1991|Nirvana|Smells Like Teen Spirit|r
+1991|Nirvana|Smells Like Teen Spirit|rv
 1991|R.E.M.|Losing My Religion
-1991|Metallica|Enter Sandman|r
+1991|Metallica|Enter Sandman|rv
 1991|Roxette|Joyride
-1992|Whigfield|Saturday Night|fd
-1992|Snap!|Rhythm Is a Dancer|d
+1992|Whigfield|Saturday Night|fdg
+1992|Snap!|Rhythm Is a Dancer|dv
 1992|Whitney Houston|I Will Always Love You
-1992|House of Pain|Jump Around|h
+1992|House of Pain|Jump Around|hv
 1992|Dr. Dre|Nuthin' but a 'G' Thang|h
-1993|Haddaway|What Is Love|fd
-1993|2 Unlimited|No Limit|ndf
-1993|Corona|The Rhythm of the Night|d
+1993|Haddaway|What Is Love|fdv
+1993|2 Unlimited|No Limit|ndfvg
+1993|Corona|The Rhythm of the Night|dv
 1993|4 Non Blondes|What's Up?|r
 1993|Snoop Dogg|Gin and Juice|h
-1994|The Cranberries|Zombie|r
+1994|The Cranberries|Zombie|rv
 1994|Marco Borsato|Dromen zijn bedrog|n
-1994|Mariah Carey|All I Want for Christmas Is You|f
+1994|Mariah Carey|All I Want for Christmas Is You|fg
 1994|Warren G|Regulate|h
 1995|Coolio|Gangsta's Paradise|h
-1995|Oasis|Wonderwall|r
-1995|Robert Miles|Children|d
+1995|Oasis|Wonderwall|rv
+1995|Robert Miles|Children|dv
 1995|Guus Meeuwis|Het is een nacht|nf
 1995|Guus Meeuwis|Per spoor|n
 1995|2Pac|California Love|h
 1995|Extince|Spraakwater|nh
-1996|Spice Girls|Wannabe|f
-1996|Los del Río|Macarena|fd
+1996|Spice Girls|Wannabe|fg
+1996|Los del Río|Macarena|fdg
 1996|BLØF|Liefs uit Londen|n
 1996|Marco Borsato|De waarheid|n
-1997|Aqua|Barbie Girl|fd
+1997|Aqua|Barbie Girl|fdg
 1997|Anouk|Nobody's Wife|nr
 1997|Robbie Williams|Angels
-1997|Chumbawamba|Tubthumping|f
+1997|Chumbawamba|Tubthumping|fv
 1997|The Notorious B.I.G.|Mo Money Mo Problems|h
 1997|Will Smith|Men in Black|h
-1997|Backstreet Boys|Everybody
-1997|Hanson|MMMBop
+1997|Backstreet Boys|Everybody|g
+1997|Hanson|MMMBop|g
 1998|Cher|Believe|d
-1998|Eiffel 65|Blue (Da Ba Dee)|fd
+1998|Eiffel 65|Blue (Da Ba Dee)|fdg
 1998|Acda en de Munnik|Het regent zonnestralen|n
-1998|Britney Spears|...Baby One More Time
+1998|Britney Spears|...Baby One More Time|g
 1998|Volumia!|Afscheid|n
 1998|Postmen|Cocktail|nh
-1999|Vengaboys|We're Going to Ibiza|nfd
-1999|Lou Bega|Mambo No. 5|f
-1999|Darude|Sandstorm|d
-1999|Eiffel 65|Blue|d
+1999|Vengaboys|We're Going to Ibiza|nfdvg
+1999|Lou Bega|Mambo No. 5|fg
+1999|Darude|Sandstorm|dv
+1999|Eiffel 65|Blue|dg
 1999|Santana|Smooth
 1999|Dr. Dre|Still D.R.E.|h
 1999|Eminem|My Name Is|h
 1999|Abel|Onderweg|n
 1999|Def Rhymz|Doekoe|nh
-1999|Christina Aguilera|Genie in a Bottle
-1999|Ricky Martin|Livin' la Vida Loca
-2000|Britney Spears|Oops!... I Did It Again
-2000|Linkin Park|In the End|r
-2000|DJ Ötzi|Hey Baby|f
+1999|Christina Aguilera|Genie in a Bottle|g
+1999|Ricky Martin|Livin' la Vida Loca|g
+2000|Britney Spears|Oops!... I Did It Again|g
+2000|Linkin Park|In the End|rv
+2000|DJ Ötzi|Hey Baby|fg
 2000|Anouk|Michel|n
-2000|Bon Jovi|It's My Life|r
+2000|Bon Jovi|It's My Life|rv
 2000|Eminem|The Real Slim Shady|h
 2000|OutKast|Ms. Jackson|h
 2000|Robbie Williams|Rock DJ
@@ -286,17 +288,17 @@ const SONGS=parseList(`
 2001|Anastacia|Paid My Dues
 2002|Eminem|Lose Yourself|h
 2002|André Hazes|Bloed, zweet en tranen|nf
-2002|Las Ketchup|The Ketchup Song|f
+2002|Las Ketchup|The Ketchup Song|fg
 2002|Nelly|Hot in Herre|h
 2002|Brainpower|Dansplaat|nh
 2002|Avril Lavigne|Complicated
-2003|OutKast|Hey Ya!|fh
-2003|The White Stripes|Seven Nation Army|r
-2003|O-Zone|Dragostea din tei|fd
+2003|OutKast|Hey Ya!|fhv
+2003|The White Stripes|Seven Nation Army|rv
+2003|O-Zone|Dragostea din tei|fdvg
 2003|Beyoncé|Crazy in Love
 2003|50 Cent|In da Club|h
-2003|Frans Bauer|Heb je even voor mij|n
-2004|The Killers|Mr. Brightside|r
+2003|Frans Bauer|Heb je even voor mij|ng
+2004|The Killers|Mr. Brightside|rv
 2004|Usher|Yeah!|d
 2004|Snoop Dogg|Drop It Like It's Hot|h
 2004|Ali B|Wat zou je doen|nh
@@ -305,7 +307,7 @@ const SONGS=parseList(`
 2004|Lange Frans & Baas B|Zinloos|nh
 2004|Britney Spears|Toxic
 2004|Maroon 5|She Will Be Loved
-2005|Gorillaz|Feel Good Inc.
+2005|Gorillaz|Feel Good Inc.|v
 2005|Kelly Clarkson|Since U Been Gone|r
 2005|Kanye West|Gold Digger|h
 2005|Lange Frans & Baas B|Het land van|nh
@@ -325,13 +327,13 @@ const SONGS=parseList(`
 2008|Ilse DeLange|So Incredible|n
 2008|Lady Gaga|Poker Face|d
 2008|Katy Perry|I Kissed a Girl
-2008|Kings of Leon|Sex on Fire|r
-2008|Coldplay|Viva la Vida
+2008|Kings of Leon|Sex on Fire|rv
+2008|Coldplay|Viva la Vida|v
 2008|Jason Mraz|I'm Yours
-2009|Black Eyed Peas|I Gotta Feeling|fd
-2009|David Guetta|When Love Takes Over|d
+2009|Black Eyed Peas|I Gotta Feeling|fdv
+2009|David Guetta|When Love Takes Over|dv
 2009|Caro Emerald|A Night Like This|n
-2009|The Black Eyed Peas|I Gotta Feeling|fd
+2009|The Black Eyed Peas|I Gotta Feeling|fdv
 2009|Lady Gaga|Bad Romance|d
 2009|Jay-Z|Empire State of Mind|h
 2009|Nick & Simon|Pak maar m'n hand|n
@@ -340,19 +342,19 @@ const SONGS=parseList(`
 2010|Katy Perry|Firework
 2010|Bruno Mars|Just the Way You Are
 2011|Adele|Someone Like You
-2011|LMFAO|Party Rock Anthem|fd
+2011|LMFAO|Party Rock Anthem|fdv
 2011|Adele|Rolling in the Deep
 2011|Gotye|Somebody That I Used to Know
 2011|Gers Pardoel|Ik Neem Je Mee|nh
 2011|Maroon 5|Moves Like Jagger
-2012|Carly Rae Jepsen|Call Me Maybe|f
-2012|PSY|Gangnam Style|fd
-2012|Swedish House Mafia|Don't You Worry Child|d
+2012|Carly Rae Jepsen|Call Me Maybe|fg
+2012|PSY|Gangnam Style|fdg
+2012|Swedish House Mafia|Don't You Worry Child|dv
 2012|Macklemore & Ryan Lewis|Thrift Shop|h
 2012|Gers Pardoel|Bagagedrager|nh
-2012|One Direction|What Makes You Beautiful
+2012|One Direction|What Makes You Beautiful|g
 2012|P!nk|Try
-2013|Avicii|Wake Me Up|d
+2013|Avicii|Wake Me Up|dv
 2013|Pharrell Williams|Happy|f
 2013|Mr. Probz|Waves|n
 2013|Anouk|Birds|n
@@ -362,17 +364,17 @@ const SONGS=parseList(`
 2013|Lorde|Royals
 2014|Kensington|Streets|n
 2014|Chef'Special|In Your Arms|n
-2014|Mark Ronson|Uptown Funk|f
+2014|Mark Ronson|Uptown Funk|fv
 2014|The Common Linnets|Calm After the Storm|n
 2014|Ed Sheeran|Thinking Out Loud
 2014|Dotan|Home|n
-2014|Taylor Swift|Shake It Off
+2014|Taylor Swift|Shake It Off|g
 2014|Sam Smith|Stay with Me
 2014|Meghan Trainor|All About That Bass
-2015|Justin Bieber|Sorry
-2015|Snollebollekes|Links rechts|nf
+2015|Justin Bieber|Sorry|g
+2015|Snollebollekes|Links rechts|nfvg
 2015|Adele|Hello
-2015|Major Lazer|Lean On|d
+2015|Major Lazer|Lean On|dv
 2015|Lil' Kleine|Drank & Drugs|nh
 2015|Drake|Hotline Bling|h
 2015|Kenny B|Parijs|n
@@ -493,16 +495,19 @@ const SONGS=parseList(`
 2026|Ronnie Flex|Schijn Je Licht Op Mij|nh
 2026|Qlas|100 Tranen|nh`);
 const era=(a,b)=>SONGS.filter(s=>s.y>=a&&s.y<=b),tag=g=>SONGS.filter(s=>s.g.includes(g));
-const SETS={alles:['🌍 Alles',SONGS],j70:['🕺 Jaren 70',era(1970,1979)],j80:['📼 Jaren 80',era(1980,1989)],j90:['💿 Jaren 90',era(1990,1999)],j00:['📱 Jaren 00',era(2000,2009)],j10:['🎧 Jaren 10',era(2010,2019)],j20:['✨ Jaren 20',era(2020,2029)],nieuw:['🔥 Van nu (2024–2026)',era(2024,2029)],nl:['🇳🇱 Nederlandse hits',tag('n')],hiphop:['🎤 Hiphop',tag('h')],nlhiphop:['🎙️ Nederhop',SONGS.filter(x=>x.g.includes('n')&&x.g.includes('h'))],feest:['🎉 Feestmuziek',tag('f')],rock:['🎸 Rock',tag('r')],dance:['🪩 Dance',tag('d')]};
+const SETS={alles:['🎲 Willekeurige mix (alles)',SONGS],int:['🌍 Internationaal',SONGS.filter(x=>!x.g.includes('n'))],festival:['🎪 Festivalhits',tag('v')],guilty:['🙈 Guilty pleasures',tag('g')],j70:['🕺 Jaren 70',era(1970,1979)],j80:['📼 Jaren 80',era(1980,1989)],j90:['💿 Jaren 90',era(1990,1999)],j00:['📱 Jaren 00',era(2000,2009)],j10:['🎧 Jaren 10',era(2010,2019)],j20:['✨ Jaren 20',era(2020,2029)],nieuw:['🔥 Van nu (2024–2026)',era(2024,2029)],nl:['🇳🇱 Nederlandse hits',tag('n')],hiphop:['🎤 Hiphop',tag('h')],nlhiphop:['🎙️ Nederhop',SONGS.filter(x=>x.g.includes('n')&&x.g.includes('h'))],feest:['🎉 Foute hits & feest',tag('f')],rock:['🎸 Rock',tag('r')],dance:['🪩 Dance',tag('d')]};
 
 /* ---------- Spelregels ---------- */
-const MODES={tijd:'📅 Tijdlijn',bingo:'🎱 Muziekbingo',artiest:'🎤 Raad de artiest',titel:'🎵 Raad de titel',jaar:'🔢 Raad het jaar',speed:'⚡ Speedronde',party:'🎲 Party Mix',afval:'💀 Afvallen',gok:'🎰 Gokken',duel:'🥊 Duel'};
+const MODES={tijd:'📅 Tijdlijn',bingo:'🎱 Muziekbingo',artiest:'🎤 Raad de artiest',titel:'🎵 Raad de titel',jaar:'🔢 Raad het jaar',speed:'⚡ Speedronde',party:'🎲 Party Mix',hl:'⬆️ Hoger of lager',quiz:'❓ Muziekquiz',afval:'💀 Afvallen',gok:'🎰 Gokken',duel:'🥊 Duel'};
 const LEVEL={makkelijk:{name:'Makkelijk',years:5,jokers:2},normaal:{name:'Normaal',years:3,jokers:1},moeilijk:{name:'Moeilijk',years:1,jokers:0}};
 const AVA=['🦊','🐼','🐸','🦁','🐙','🦄','🐧','🐯','🐨','🦖','🐝','🦉','🐵','🐷','🐰','🤖','👽','🎃','🧙','🦸','🥷','🧜','🍕','🌵'];
 const TEAMS=[['Roze','#ff3d9a','🦩'],['Geel','#ffe14d','🐥'],['Groen','#2ef2c2','🐢'],['Blauw','#4db8ff','🐳']];
 const REACT=['😂','🔥','😱','👏','❤️','🕺'];
 const CATS=['era','dec','year','artist','title'],COL=['#ff3d9a','#ffe14d','#2ef2c2','#4db8ff','#b26bff'],ICON=['🕰️','📆','🔢','🎤','🎵'];
-const KIND={tl:['📅','Waar hoort dit nummer?'],era:['🕰️','Vóór 2000, of 2000 en later?'],dec:['📆','Welk decennium?'],year:['🔢','Welk jaar?'],artist:['🎤','Wie is de artiest?'],title:['🎵','Wat is de titel?']};
+const ABOUT={tijd:'Zet nummers op je eigen tijdlijn',bingo:'Goed antwoord = vakje op je kaart',artiest:'Wie zingt dit?',titel:'Hoe heet het?',jaar:'Uit welk jaar?',speed:'Snel antwoorden levert extra op',party:'Alles door elkaar',hl:'Ouder of nieuwer dan het vorige?',quiz:'Kies uit vier antwoorden',afval:'Fout is een leven kwijt',gok:'Zet punten in op jezelf',duel:'Twee spelers tegen elkaar'};
+const MISSIONS=[['Raad 3 keer op rij goed',p=>p.streak>=3],['Antwoord 2 keer als allereerste',p=>p.st.firsts>=2],['Raad 5 keer goed',p=>p.good>=5],['Wees een keer de enige met een goed antwoord',p=>p.st.lone>=1],['Antwoord goed binnen 5 seconden',p=>p.ok&&p.at<5],['Raad 3 keer iets over het jaartal goed',p=>['era','dec','year','tl','hl'].reduce((n,k)=>n+((p.st.cat[k]||[0])[0]),0)>=3]];
+const DARES=['Doe 10 seconden je beste luchtgitaar','Zing het refrein van een nummer dat de groep kiest','Doe een dansje tot het volgende nummer start','Praat de volgende ronde als een radio-dj','Geef de speler links van je een compliment','Doe een robotdans','Noem binnen 10 seconden drie Nederlandse zangers','Imiteer een bekende zanger, de rest raadt wie','Sta de volgende ronde op één been','Geef een mini-concert met de afstandsbediening als microfoon','Neurie een liedje tot iemand het raadt','Doe de Macarena','Roep heel enthousiast: wat een plaat!','Beeld een liedtitel uit zonder te praten'];
+const KIND={hl:['⬆️','Ouder of nieuwer?'],tl:['📅','Waar hoort dit nummer?'],era:['🕰️','Vóór 2000, of 2000 en later?'],dec:['📆','Welk decennium?'],year:['🔢','Welk jaar?'],artist:['🎤','Wie is de artiest?'],title:['🎵','Wat is de titel?']};
 const WHEEL=[['✖️2','Dubbele punten deze ronde'],['🎁','Iedereen krijgt een extra hint'],['🐢','Bonus: de laatste plek krijgt 200 punten'],['⚡','Snelheidsbonus deze ronde'],['💰','Iedereen krijgt 50 punten'],['🔥','Iedereen start met een streak'],['✖️2','Dubbele punten deze ronde'],['🎁','Iedereen krijgt een extra hint']];
 const GOAL=10,FREE=12;
 
@@ -553,17 +558,25 @@ function unlock(){
 function host(){
  const ABC='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
  const newCode=()=>Array.from({length:5},()=>rand(ABC)).join('');
- const opt={mode:'bingo',set:'alles',time:0,clip:0,level:'normaal',rounds:15,goal:1,teams:0,jokers:false,steal:false,wheel:true,finale:true,next:'manual',auto:true,sfx:true,duelA:'',duelB:''};
- const ALLOWED={mode:Object.keys(MODES),clip:[5,10,20,30,60,0],level:Object.keys(LEVEL),rounds:[5,10,15,20,30,0],goal:[1,2,0],teams:[0,2,3,4],jokers:[true,false],steal:[true,false],wheel:[true,false],finale:[true,false],next:['manual','auto'],auto:[true,false],sfx:[true,false]};
- const ANYTIME=['clip','rounds','jokers','steal','next','auto','sfx','finale','wheel'];
+ const opt={mode:'bingo',set:'alles',time:0,clip:0,level:'normaal',rounds:15,goal:1,teams:0,jokers:false,steal:false,wheel:true,finale:true,next:'manual',auto:true,sfx:true,points:'klassiek',missions:true,dares:false,duelA:'',duelB:''};
+ const ALLOWED={mode:Object.keys(MODES),clip:[5,10,20,30,60,0],level:Object.keys(LEVEL),rounds:[5,10,15,20,30,0],goal:[1,2,0],teams:[0,2,3,4],jokers:[true,false],steal:[true,false],wheel:[true,false],finale:[true,false],next:['manual','auto'],auto:[true,false],sfx:[true,false],time:[0,15,30,45,60],points:['klassiek','simpel','snel'],missions:[true,false],dares:[true,false]};
+ const ANYTIME=['clip','rounds','jokers','steal','next','auto','sfx','finale','wheel','time','points','missions','dares'];
  const P=new Map(),banned=new Set(),used=new Set();
- let code=newCode(),peer,phase='lobby',custom=null,song=null,R=null,round=0,notice='Verbinden…',blocked=false,big=false;
+ let prev=null,code=newCode(),peer,phase='lobby',custom=null,song=null,R=null,round=0,notice='Verbinden…',blocked=false,big=false;
  let sound=false,ends=0,countEnds=0,nextAt=0,spin=0,bonus=null,flash='',lastKey='',overlay='',job=0;
  const T={};const later=(k,ms,fn)=>{clearTimeout(T[k]);T[k]=setTimeout(fn,ms)};
  const clear=(...k)=>(k.length?k:Object.keys(T)).forEach(x=>{clearTimeout(T[x]);delete T[x]});
  document.body.className='tv';
 
- const songs=()=>opt.set=='eigen'&&custom?custom.list:SETS[opt.set][1];
+ let mixKey='',mixList=[];
+ // Meerdere categorieën samen: alles op een hoop, zonder dubbele nummers
+ const songs=()=>{
+  if(opt.set=='eigen'&&custom)return custom.list;
+  if(mixKey!==opt.set){mixKey=opt.set;const m=new Map();String(opt.set).split(',').forEach(id=>(SETS[id]||SETS.alles)[1].forEach(x=>m.set(norm(x.a)+'|'+norm(x.t),x)));mixList=[...m.values()]}
+  return mixList;
+ };
+ const setName=()=>opt.set=='eigen'&&custom?custom.name:String(opt.set).split(',').map(id=>(SETS[id]||SETS.alles)[0]).join(' + ');
+ const validSet=v=>v=='eigen'?!!custom:String(v).split(',').every(id=>Object.hasOwn(SETS,id));
  const online=p=>!!(p.c&&p.c.open&&Date.now()-p.seen<10000);
  const all=()=>[...P.values()];
  const ranked=()=>all().sort((a,b)=>(opt.mode=='afval'?b.lives-a.lives:0)||b.score-a.score||b.good-a.good);
@@ -579,18 +592,18 @@ function host(){
  const won=p=>opt.mode=='bingo'?bingo(p.card,opt.goal):opt.mode=='tijd'&&p.tl.length>=GOAL;
  const teamList=()=>TEAMS.slice(0,opt.teams).map((t,i)=>({i,name:t[0],color:t[1],ava:t[2],score:all().filter(p=>p.team==i).reduce((s,p)=>s+p.score,0),members:all().filter(p=>p.team==i)}));
  const balance=()=>all().forEach((p,i)=>p.team=opt.teams?i%opt.teams:0);
- const jokers=()=>{const n=LEVEL[opt.level].jokers;return{hint:n,double:n,twice:n,steal:n}};
- const fresh=p=>Object.assign(p,{tl:[1960+Math.random()*64|0],card:newCard(),score:opt.mode=='gok'?500:0,lives:LIVES,streak:0,best:0,good:0,total:0,secs:0,jok:jokers(),lines:0,st:newStat()},blank());
+ const jokers=()=>{const n=LEVEL[opt.level].jokers;return{hint:n,double:n,twice:n,steal:n,skip:n}};
+ const fresh=p=>Object.assign(p,{tl:[1960+Math.random()*64|0],card:newCard(),mis:-1,misDone:false,score:opt.mode=='gok'?500:0,lives:LIVES,streak:0,best:0,good:0,total:0,secs:0,jok:jokers(),lines:0,st:newStat()},blank());
  const newStat=()=>({answered:0,time:0,firsts:0,wrong:0,dry:0,lone:0,cat:{}});
  let songLog={},seed=0; // per potje: hoe goed elk nummer geraden werd
- function blank(){return{ans:null,ans2:null,at:0,ok:null,gain:0,need:false,hint:'',bet:0,twice:false,double:false,steal:'',stolen:0}}
+ function blank(){return{ans:null,ans2:null,at:0,ok:null,gain:0,need:false,hint:'',bet:0,skip:false,twice:false,double:false,steal:'',stolen:0}}
 
   /* De kamer blijft bestaan als dit scherm herlaadt (12 uur lang) */
  let dead=false,armedNew=0;
  function save(){
   if(dead)return; // anders zet een wegvallende telefoon de oude kamer weer terug
   const busy=!['lobby','end'].includes(phase);
-  const data={v:6,goal0,at:Date.now(),code,opt,owner,banned:[...banned],used:[...used],custom,busy,
+  const data={v:7,goal0,at:Date.now(),code,opt,owner,banned:[...banned],used:[...used],custom,busy,
    round:['load','wheel','bet','guess','judge'].includes(phase)?round-1:round,
    players:all().map(({c,seen,...p})=>({...p,tick:p.need&&R?R.cat:-1}))};
   try{localStorage.setItem('bzh-room-state',JSON.stringify(data))}catch(e){data.custom=null;data.used=[];store('bzh-room-state',JSON.stringify(data))}
@@ -598,7 +611,7 @@ function host(){
  function restore(){
   let d;try{d=JSON.parse(store('bzh-room-state'))}catch(e){}
   if(!d||!d.code||Date.now()-d.at>432e5)return;
-  code=d.code;custom=d.custom||null;if(!d.v)delete d.opt.auto;if(!(d.v>=3)){delete d.opt.clip;delete d.opt.jokers}delete d.opt.time;if(!(d.v>=6))delete d.opt.clip;if(d.opt.set==='oefen')delete d.opt.set;goal0=d.goal0??null;if(!(d.v>=4))delete d.opt.auto;Object.assign(opt,d.opt);d.banned.forEach(x=>banned.add(x));d.used.forEach(x=>used.add(x));
+  code=d.code;custom=d.custom||null;if(!d.v)delete d.opt.auto;if(!(d.v>=3)){delete d.opt.clip;delete d.opt.jokers}if(!(d.v>=7))delete d.opt.time;if(!(d.v>=6))delete d.opt.clip;if(d.opt.set==='oefen')delete d.opt.set;goal0=d.goal0??null;if(!(d.v>=4))delete d.opt.auto;Object.assign(opt,d.opt);if(!validSet(opt.set)&&opt.set!='eigen')opt.set='alles';d.banned.forEach(x=>banned.add(x));d.used.forEach(x=>used.add(x));
   d.players.forEach(({tick,...p})=>{const i=p.card.findIndex(q=>!q.x&&q.c===tick);if(i>=0)p.card[i].x=true;p.need=false;P.set(p.id,p)});
   if(d.busy&&P.size){round=Math.max(0,d.round);phase='pause'}else all().forEach(fresh);
  }
@@ -657,6 +670,7 @@ function host(){
     p=fresh({id,name:d.name.trim().slice(0,16)||'Speler',ava:AVA.includes(d.ava)?d.ava:AVA[0],team:0});
     if(opt.mode=='afval'&&phase!='lobby')p.lives=0; // te laat: kijkt mee tot het volgende potje
     if(opt.teams){const t=teamList();p.team=t.sort((a,b)=>a.members.length-b.members.length)[0].i}
+    if(phase!='lobby')p.mis=pickMission();
     P.set(id,p);sfx.join();
    }else if(phase=='lobby'){p.name=d.name.trim().slice(0,16)||p.name;if(AVA.includes(d.ava))p.ava=d.ava}
    p.c=c;p.seen=Date.now();c.pid=id;return update();
@@ -673,6 +687,7 @@ function host(){
   }
   if(phase=='guess'&&d.r===R.n&&inRound(p)){
    if(d.t=='joker')joker(p,d);
+   if(p.skip){countdown();return update()}
    if(d.t=='ans'&&valid(p,d.v)&&(!p.twice||valid(p,d.v2))){
     const clean=v=>typeof v=='string'?v.trim().slice(0,60):v;
     p.ans=clean(d.v);p.ans2=p.twice?clean(d.v2):null;p.at=(Date.now()-R.start)/1000;
@@ -684,6 +699,7 @@ function host(){
  const bets=p=>{const max=Math.max(50,p.score);return[...new Set([50,100,250,max])].filter(v=>v<=max)};
  function joker(p,d){
   if(!opt.jokers||!p.jok[d.j])return;
+  if(d.j=='skip'&&!p.skip&&p.ans===null){p.jok.skip--;p.skip=true}
   if(d.j=='hint'&&!p.hint){p.jok.hint--;p.hint=hintFor()}
   if(d.j=='double'&&!p.double){p.jok.double--;p.double=true}
   if(d.j=='twice'&&!p.twice){p.jok.twice--;p.twice=true}
@@ -701,16 +717,24 @@ function nextKind(list){
 }
 function makeRound(){
   const m=opt.mode,list=songs(),decs=[...new Set(list.map(s=>Math.floor(s.y/10)*10))].sort();
-  const kind=m=='tijd'?'tl':m=='artiest'?'artist':m=='titel'?'title':m=='jaar'?'year':nextKind(m=='bingo'?CATS:m=='speed'?['artist','title','year','dec']:m=='duel'?['artist','title','year']:m=='afval'?['era','dec','artist','title']:m=='gok'?['era','dec','year','artist','title']:['tl','era','dec','year','artist','title']);
+  const kind=m=='tijd'?'tl':m=='artiest'?'artist':m=='titel'?'title':m=='jaar'?'year':nextKind(m=='bingo'?CATS:m=='speed'?['artist','title','year','dec']:m=='duel'?['artist','title','year']:m=='afval'?['era','dec','artist','title']:m=='gok'?['era','dec','year','artist','title']:m=='hl'?['hl']:m=='quiz'?['artist','title','year']:['tl','era','dec','year','artist','title','hl']);
   const r={n:(R?R.n:0)+1,kind,icon:KIND[kind][0],label:KIND[kind][1],cat:CATS.indexOf(kind),options:null,input:'choice',start:0,last:false,mult:1,speed:m=='speed'||m=='duel',finale:false,who:[]};
   const y=song.y;
   if(kind=='era'){if(decs.length==1){r.label='Even of oneven jaar?';r.options=[[0,'Even'],[1,'Oneven']];r.good=y%2}else{r.options=[[0,'Vóór 2000'],[1,'2000 of later']];r.good=+(y>=2000)}}
   if(kind=='dec'){if(decs.length==1){r.label='Eerste of tweede helft van het decennium?';r.options=[[0,'x0 t/m x4'],[1,'x5 t/m x9']];r.good=+(y%10>=5)}else{r.options=decs.map(d=>[d,'Jaren '+d]);r.good=Math.floor(y/10)*10}}
-  if(kind=='year'){r.input='number';r.label=`Welk jaar? Max. ${LEVEL[opt.level].years} ernaast`}
+  if(kind=='year'&&m!='quiz'){r.input='number';r.label=`Welk jaar? Max. ${LEVEL[opt.level].years} ernaast`}
   if(kind=='tl')r.input='tl';
+  if(kind=='hl'){
+   r.ref=prev||rand(list.filter(x=>x.t!==song.t));if(!r.ref)r.ref={y:1990,t:''};
+   r.label=`Ouder of nieuwer dan ${r.ref.y}?${r.ref.t?' ('+r.ref.t+')':''}`;r.options=[[0,'⬇️ Ouder'],[1,'⬆️ Nieuwer']];r.good=y<r.ref.y?0:y>r.ref.y?1:-1;
+  }
+  if(kind=='year'&&m=='quiz'){
+   const years=new Set([y]);while(years.size<4){const v=y+(Math.random()*25|0)-12;if(v<=2026||v<y)years.add(v)}
+   r.input='choice';r.label='Welk jaar?';r.options=[...years].sort().map(v=>[v,String(v)]);r.good=y;
+  }
   if(kind=='artist'||kind=='title'){
    const k=kind=='artist'?'a':'t';
-   if(r.speed||opt.level=='makkelijk'||m=='afval'){
+   if(r.speed||opt.level=='makkelijk'||m=='afval'||m=='quiz'){
     const others=shuffle([...new Set([...list,...SONGS].slice(0,list.length>=4?list.length:undefined).map(s=>s[k]).filter(v=>norm(v)!=norm(song[k])))]).slice(0,3);
     const names=shuffle([song[k],...others]);r.options=names.map((v,i)=>[i,v]);r.good=names.indexOf(song[k]);
    }else r.input='text';
@@ -723,6 +747,7 @@ function makeRound(){
   if(R.input=='tl')return(v==0||t[v-1]<=y)&&(v==t.length||y<=t[v]);
   if(R.input=='number')return Math.abs(v-y)<=LEVEL[opt.level].years;
   if(R.input=='text')return like(v,R.kind=='artist'?song.a:song.t,opt.level);
+  if(R.kind=='hl'&&R.good<0)return true; // zelfde jaar: allebei goed
   return v===R.good;
  }
  function say(p,v){
@@ -743,10 +768,12 @@ function makeRound(){
   const on=all().filter(online),a=on.find(p=>p.id==opt.duelA)||on[0],b=on.find(p=>p.id==opt.duelB&&p!==a)||on.find(p=>p!==a);
   return[a,b].filter(Boolean);
  }
+ // Alleen opdrachten die in dit potje haalbaar zijn
+ const pickMission=()=>rand([0,2,4,...(P.size>1?[1]:[]),...(P.size>2?[3]:[]),...(['artiest','titel'].includes(opt.mode)?[]:[5])]);
  function start(){
   if(!boss())return;
   if(opt.mode=='duel'&&duelists().length<2){notice='Voor een duel zijn minstens twee spelers nodig.';return update()}
-  notice='';all().forEach(fresh);round=0;R=null;flash='';songLog={};seed=Math.random()*1000|0;
+  notice='';all().forEach(fresh);all().forEach(p=>p.mis=pickMission());prev=null;round=0;R=null;flash='';songLog={};seed=Math.random()*1000|0;
   const pair=duelists();if(opt.mode=='duel'){opt.duelA=pair[0].id;opt.duelB=pair[1].id}
   next();
  }
@@ -872,22 +899,22 @@ function makeRound(){
  // Heeft iedereen iets ingevuld, dan 3 seconden aftellen; aanpassen kan tot de onthulling
  function countdown(){
   const here=all().filter(p=>inRound(p)&&online(p));
-  if(phase!='guess'||countEnds||!here.length||here.some(p=>p.ans===null))return;
+  if(phase!='guess'||countEnds||!here.length||here.some(p=>p.ans===null&&!p.skip))return;
   countEnds=Date.now()+3000;later('count',3000,reveal);
   [0,1,2].forEach(i=>setTimeout(()=>{if(countEnds)sfx.tick()},i*1000));
  }
- const missing=()=>phase=='bet'?all().filter(p=>inRound(p)&&!p.bet):phase=='guess'?all().filter(p=>inRound(p)&&p.ans===null):phase=='reveal'?all().filter(p=>p.need):[];
+ const missing=()=>phase=='bet'?all().filter(p=>inRound(p)&&!p.bet):phase=='guess'?all().filter(p=>inRound(p)&&p.ans===null&&!p.skip):phase=='reveal'?all().filter(p=>p.need):[];
  const names=l=>l.map(p=>p.ava+' '+esc(p.name)).join(' · ');
  function reveal(){
   if(phase!='guess')return;
   clear('answer','count');countEnds=ends=0;
-  all().forEach(p=>p.ok=inRound(p)?right(p,p.ans)||(p.twice&&right(p,p.ans2)):null);
-  all().forEach(p=>p.said=inRound(p)?say(p,p.ans)+(p.twice&&p.ans2!==null?' / '+say(p,p.ans2):''):null);
+  all().forEach(p=>p.ok=inRound(p)&&!p.skip?right(p,p.ans)||(p.twice&&right(p,p.ans2)):null);
+  all().forEach(p=>p.said=p.skip?'overgeslagen':inRound(p)?say(p,p.ans)+(p.twice&&p.ans2!==null?' / '+say(p,p.ans2):''):null);
   phase='judge';if(opt.auto)return confirm();
   update();
  }
  // Stand van vóór het nakijken, zodat de host achteraf nog kan aanpassen
- const KEEP=['score','streak','best','good','secs','total','gain','stolen','lone','need','lines','lives'];
+ const KEEP=['score','streak','best','good','secs','total','gain','stolen','lone','need','lines','lives','misDone'];
  let before=new Map();
  function collect(players,correct){
   const answered=players.filter(p=>p.ans!==null),first=[...answered].sort((a,b)=>a.at-b.at)[0];
@@ -901,7 +928,7 @@ function makeRound(){
   songLog[R.n]={t:song.t,good:correct.length,n:players.length};
  }
  function score(){
-  const players=all().filter(inRound),correct=players.filter(p=>p.ok),limit=opt.time||30;
+  const players=all().filter(p=>inRound(p)&&!p.skip),correct=players.filter(p=>p.ok),limit=opt.time||30;
   collect(players,correct);
   // Zou iedereen tegelijk afvallen, dan verliest niemand een leven
   const spare=players.length>1&&players.every(p=>!p.ok&&p.lives<=1);
@@ -916,36 +943,42 @@ function makeRound(){
     const stake=(p.bet||50)*(p.double?2:1);
     if(p.ok){p.good++;p.streak++;p.best=Math.max(p.best,p.streak);p.secs+=p.at;p.gain=stake}
     else{p.streak=0;p.gain=-Math.min(stake,p.score)}
+    if(p.gain<0){const st=p.st;st.lost=(st.lost||0)-p.gain}
     p.score+=p.gain;return;
    }
    if(!p.ok){p.streak=0;return}
    p.good++;p.streak++;p.best=Math.max(p.best,p.streak);p.secs+=p.at;
-   let n=100+50*Math.min(p.streak-1,4);
-   if(opt.mode=='jaar'&&(p.ans===song.y||p.ans2===song.y))n+=100;
-   if(R.speed)n+=Math.round(100*Math.max(0,1-p.at/limit));
-   p.lone=players.length>2&&correct.length==1;if(p.lone)n+=100;
+   const plain=opt.points=='simpel';let n=100+(plain?0:50*Math.min(p.streak-1,4));
+   if(!plain&&opt.mode=='jaar'&&(p.ans===song.y||p.ans2===song.y))n+=100;
+   if(!plain&&(R.speed||opt.points=='snel'))n+=Math.round(100*Math.max(0,1-p.at/limit));
+   p.lone=players.length>2&&correct.length==1;if(p.lone&&!plain)n+=100;
    p.gain=n*R.mult*(p.double?2:1);p.score+=p.gain;
    if(opt.mode=='bingo')p.need=p.card.some(q=>!q.x&&q.c===R.cat);
    if(R.kind=='tl'){p.tl.push(song.y);p.tl.sort((a,b)=>a-b)}
   });
   correct.forEach(p=>{const v=P.get(p.steal);if(v){const n=Math.min(100,v.score);v.score-=n;v.stolen+=n;p.score+=n;p.gain+=n}});
+  // Geheime opdracht gehaald: eenmalig 150 punten
+  if(opt.missions)players.forEach(p=>{const m=MISSIONS[p.mis];if(m&&!p.misDone&&m[1](p)){p.misDone=true;p.score+=150;p.gain+=150}});
  }
  function confirm(){
   if(phase!='judge')return;
   before=new Map(all().map(p=>[p.id,{...Object.fromEntries(KEEP.map(k=>[k,p[k]])),tl:[...p.tl],st:JSON.stringify(p.st||newStat()),x:p.card.map(q=>!!q.x)}]));
   score();
-  phase='reveal';
+  phase='reveal';prev=song;
+  // Om de ronde een party-opdracht voor iemand die fout zat
+  const wrong=all().filter(p=>p.ok===false);R.dare=opt.dares&&round%2==0&&wrong.length?{id:rand(wrong).id,text:rand(DARES)}:null;
   R.last=(opt.mode=='tijd'&&all().some(won))||(!endless()&&opt.rounds>0&&round>=opt.rounds)||(opt.mode=='afval'&&survived(R.who.length));
   sfx.reveal();if(!song.uri&&audio.paused)play();
   if(opt.next=='auto'){const ms=opt.mode=='bingo'?12000:9000;nextAt=Date.now()+ms;later('auto',ms,next)}
   update();
  }
  function regrade(id){
-  const t=P.get(id);if(phase!='reveal'||!t||!inRound(t)||!before.has(id))return;
+  const t=P.get(id);if(phase!='reveal'||!t||!inRound(t)||t.skip||!before.has(id))return;
   // Onthoud welke vakjes al gekozen zijn, zet alles terug en reken opnieuw
   const picked=new Map(all().map(p=>[p.id,before.has(p.id)?p.card.findIndex((q,i)=>q.x&&!before.get(p.id).x[i]):-1]));
   all().forEach(p=>{const b=before.get(p.id);if(!b)return;KEEP.forEach(k=>p[k]=b[k]);p.tl=[...b.tl];p.st=JSON.parse(b.st);p.card.forEach((q,i)=>q.x=b.x[i])});
   t.ok=!t.ok;score();
+  if(R.dare&&R.dare.id==id&&t.ok)R.dare=null;
   all().forEach(p=>{const i=picked.get(p.id);if(i>=0&&p.ok&&p.need){p.card[i].x=true;p.need=false;p.lines=lines(p.card);if(won(p))p.score+=500}});
   const winner=all().find(won);
   R.last=(!!winner&&(opt.mode=='tijd'||opt.mode=='bingo'))||(!endless()&&opt.rounds>0&&round>=opt.rounds)||(opt.mode=='afval'&&survived(R.who.length));
@@ -974,7 +1007,7 @@ function makeRound(){
  }
  function setOption(k,v){
   if(phase!='lobby'&&!ANYTIME.includes(k))return;
-  if(k=='set'){if(!(Object.hasOwn(SETS,v)||(v=='eigen'&&custom)))return}
+  if(k=='set'){if(typeof v!='string'||!validSet(v))return}
   else if(k=='duelA'||k=='duelB'){if(!P.has(v))return}
   else if(!Object.hasOwn(ALLOWED,k)||!ALLOWED[k].includes(v))return;
   opt[k]=v;
@@ -1002,7 +1035,7 @@ function makeRound(){
   if(c=='done')confirm();
   if(c=='toggle'&&phase=='reveal')regrade(d.id);
   if(c=='toggle'&&phase=='judge'){const p=P.get(d.id);if(p&&inRound(p)){p.ok=!p.ok;update()}}
-  if(c=='year'&&phase=='judge'&&Number.isInteger(d.v)&&d.v>1900&&d.v<2100){song.y=d.v;if(R.kind=='era')R.good=R.label.startsWith('Even')?d.v%2:+(d.v>=2000);if(R.kind=='dec')R.good=R.options[0][1].startsWith('x')?+(d.v%10>=5):Math.floor(d.v/10)*10;phase='guess';reveal()}
+  if(c=='year'&&phase=='judge'&&Number.isInteger(d.v)&&d.v>1900&&d.v<2100){song.y=d.v;if(R.kind=='era')R.good=R.label.startsWith('Even')?d.v%2:+(d.v>=2000);if(R.kind=='dec')R.good=R.options[0][1].startsWith('x')?+(d.v%10>=5):Math.floor(d.v/10)*10;if(R.kind=='year'&&R.options)R.good=d.v;if(R.kind=='hl')R.good=d.v<R.ref.y?0:d.v>R.ref.y?1:-1;phase='guess';reveal()}
   if(c=='set')setOption(d.k,d.v);
   if(c=='pin'){owner=owner===boss().id?'':boss().id;store('bzh-owner',owner);update()}
   if(c=='kick'&&d.id!==boss().id)kick(d.id);
@@ -1032,6 +1065,9 @@ function makeRound(){
   return list.length?[icon,title,list[0][0],text(list[0][0])]:null;
  };
  function awards(){
+  const top=[best(p=>p.good,p=>`${p.good} goed`,'🧠','Muziekexpert'),
+   opt.mode=='bingo'?best(crossed,p=>`${crossed(p)} vakjes`,'👑','Bingokoning'):null,
+   opt.mode=='gok'?best(p=>stat(p).lost||0,p=>`${stat(p).lost} punten verloren`,'🎰','Slechtste gokker'):null].filter(Boolean);
   const list=[
    best(p=>p.total>=3?pct(p):0,p=>`${pct(p)}% goed`,'🎯','Scherpschutter'),
    best(p=>stat(p).firsts,p=>`${stat(p).firsts}× als eerste`,'🚀','Bliksemvinger'),
@@ -1042,11 +1078,11 @@ function makeRound(){
    best(p=>catGood(p,'artist'),p=>`${catGood(p,'artist')} artiesten goed`,'🎤','Artiestenkenner'),
    best(p=>catGood(p,'title'),p=>`${catGood(p,'title')} titels goed`,'🎵','Titelkenner'),
    best(p=>catGood(p,'era','dec','year','tl'),p=>`${catGood(p,'era','dec','year','tl')} keer goed in de tijd`,'🕰️','Tijdreiziger'),
-   best(p=>stat(p).lone,p=>`${stat(p).lone}× als enige goed`,'🦄','Eenzame held'),
-   opt.mode=='bingo'?best(crossed,p=>`${crossed(p)} vakjes`,'🟩','Bingojager'):null
+   best(p=>stat(p).lone,p=>`${stat(p).lone}× als enige goed`,'🦄','Eenzame held')
   ].filter(Boolean);
   // Elk potje begint de rij ergens anders, zodat je niet steeds dezelfde ziet
-  return list.length>6?Array.from({length:6},(_,i)=>list[(seed+i)%list.length]):list;
+  const n=6-top.length;
+  return top.concat(list.length>n?Array.from({length:n},(_,i)=>list[(seed+i)%list.length]):list);
  }
  function songFacts(){
   const l=Object.values(songLog).filter(x=>x.n);if(l.length<2)return[];
@@ -1070,7 +1106,7 @@ function makeRound(){
  const sets=()=>[...Object.entries(SETS).map(([k,v])=>[k,`${v[0]} (${v[1].length})`]),...(custom?[['eigen',`💚 ${custom.name} (${custom.list.length})`]]:[])];
  function control(){
   return{opt,blocked,choose:choosing(),missing:missing().map(p=>p.ava+' '+p.name),sp:{on:!!sp.rt,dev:sp.dev||'',devName:sp.devName||'',list:spList,msg:spMsg},pinned:owner===boss().id,sets:sets(),notice,players:all().map(p=>({id:p.id,name:p.name,ava:p.ava,team:p.team,on:online(p)})),
-   judge:phase=='judge'||phase=='reveal'?all().filter(inRound).map(p=>({id:p.id,name:p.name,ava:p.ava,ok:p.ok,answer:say(p,p.ans)+(p.twice&&p.ans2!==null?' / '+say(p,p.ans2):'')})):null,
+   judge:phase=='judge'||phase=='reveal'?all().filter(p=>inRound(p)&&!p.skip).map(p=>({id:p.id,name:p.name,ava:p.ava,ok:p.ok,answer:say(p,p.ans)+(p.twice&&p.ans2!==null?' / '+say(p,p.ans2):'')})):null,
    song:phase=='judge'||phase=='reveal'?{a:song.a,t:song.t,y:song.y}:null};
  }
  function sync(){
@@ -1078,7 +1114,7 @@ function makeRound(){
   order.forEach((p,i)=>{
    if(!online(p))return;
    const show=phase=='reveal'||phase=='end';
-   send(p.c,{t:'s',v:{phase,mode:opt.mode,r:R?R.n:0,round,rounds:endless()?0:opt.rounds,lives:opt.mode=='afval'?p.lives:null,bet:p.bet,bets:phase=='bet'?bets(p):[],name:p.name,ava:p.ava,team:opt.teams?p.team:null,score:p.score,rank:i+1,of:order.length,streak:p.streak,
+   send(p.c,{t:'s',v:{phase,mode:opt.mode,r:R?R.n:0,round,rounds:endless()?0:opt.rounds,skip:p.skip,mission:opt.missions&&phase!='lobby'&&MISSIONS[p.mis]?[MISSIONS[p.mis][0],p.misDone]:null,dare:phase=='reveal'?dare():'',lives:opt.mode=='afval'?p.lives:null,bet:p.bet,bets:phase=='bet'?bets(p):[],name:p.name,ava:p.ava,team:opt.teams?p.team:null,score:p.score,rank:i+1,of:order.length,streak:p.streak,
     tl:p.tl,card:opt.mode=='bingo'?p.card:null,cat:R?R.cat:-1,need:p.need,ok:p.ok,gain:p.gain,stolen:p.stolen,lone:!!p.lone&&p.ok,won:won(p),
     ans:p.ans,ans2:p.ans2,twice:p.twice,double:p.double,steal:p.steal,hint:p.hint,jok:opt.jokers?p.jok:null,canSteal:opt.steal,playing:!!inRound(p),
     q:R&&(phase=='guess'||phase=='bet')?{icon:R.icon,label:R.label,input:R.input,options:R.options,color:R.cat>=0?COL[R.cat]:COL[3]}:null,
@@ -1093,7 +1129,7 @@ function makeRound(){
  function update(){sync();draw();save()}
 
  /* ----- Tekenen op het grote scherm ----- */
- const tile=p=>`<div class="tile${!online(p)?' off':phase=='guess'&&p.ans!==null||phase=='bet'&&p.bet?' done':''}" ${opt.teams?`style="border-color:${TEAMS[p.team][1]}"`:''}><b>${p.ava}</b>${esc(p.name)}${p===boss()?' 👑':''}${online(p)?'':'<div class="muted">offline</div>'}</div>`;
+ const tile=p=>`<div class="tile${!online(p)?' off':phase=='guess'&&(p.ans!==null||p.skip)||phase=='bet'&&p.bet?' done':''}" ${opt.teams?`style="border-color:${TEAMS[p.team][1]}"`:''}><b>${p.ava}</b>${esc(p.name)}${p===boss()?' 👑':''}${online(p)?'':'<div class="muted">offline</div>'}</div>`;
  const line=(p,i,extra='')=>`<div class="line" data-id="${esc(p.id)}"><span>${['🥇','🥈','🥉'][i]||i+1+'.'}</span><span>${p.ava}</span><span class="name">${esc(p.name)}${online(p)?'':' 📵'}</span>${extra}<span class="pts">${p.score}</span></div>`;
  const detail=p=>`${opt.mode=='afval'?`<span>${alive(p)?'❤️'.repeat(p.lives):'💀'}</span>`:''}${p.streak>1?`<span>🔥${p.streak}</span>`:''}${opt.mode=='tijd'||opt.mode=='party'?p.tl.map(y=>`<span class="chip">${y}</span>`).join(''):opt.mode=='bingo'?grid(p.card,null,'mini'):''}`;
  const board=extra=>ranked().map((p,i)=>line(p,i,extra(p))).join('');
@@ -1102,8 +1138,10 @@ function makeRound(){
  const top=()=>`<div class="bar"><span class="logo" style="font-size:1.4em">Bas zijn Hitquiz</span><span class="badge">${MODES[opt.mode]}</span><span class="badge">Ronde ${round}${opt.rounds&&!endless()?' / '+opt.rounds:''}</span>${R&&R.finale?'<span class="badge hot">🏆 FINALE: dubbele punten</span>':''}${bonus&&phase!='wheel'?`<span class="badge hot">${bonus.icon} ${bonus.text}</span>`:''}<span class="badge">Kamer ${code}</span></div>`;
  const nearly=()=>{if(opt.mode!='bingo'||phase=='end')return'';const n=all().filter(p=>almost(p.card,opt.goal));return n.length?`<div class="row"><span class="badge hot">🔥 Bijna bingo! ${n.map(p=>p.ava+' '+esc(p.name)).join(' · ')}</span></div>`:''};
  const head=()=>top()+nearly();
+ const dare=()=>{const p=R&&R.dare&&P.get(R.dare.id);return p?p.ava+' '+p.name+': '+R.dare.text:''};
  // Het goede antwoord in gewone woorden
  const solution=()=>{
+  if(R.kind=='hl')return R.good<0?'Zelfde jaar: allebei goed':R.good?'Nieuwer':'Ouder';
   if(R.kind=='artist')return song.a;if(R.kind=='title')return song.t;if(R.kind=='year'||R.kind=='tl')return song.y;
   const o=(R.options||[]).find(x=>x[0]===R.good);return o?o[1]:song.y;
  };
@@ -1111,12 +1149,12 @@ function makeRound(){
  function results(){
   const list=ranked();
   const row=(p,i)=>`<div class="line${p.ok===true?' good':p.ok===false?' bad':''}" data-id="${esc(p.id)}"><span>${['🥇','🥈','🥉'][i]||i+1+'.'}</span><span>${p.ava}</span><span class="name">${esc(p.name)}${online(p)?'':' 📵'}</span>
-   <span>${p.said!=null&&p.ok!==null?esc(p.said):''} ${detail(p)}</span><span class="gain">${p.ok===true?`+${p.gain}${p.double?' ✌️':''}${p.lone?' 🦄':''}`:p.gain<0?p.gain:''}${p.stolen?` 🥷 -${p.stolen}`:''}</span><span class="pts">${p.score}</span></div>`;
+   <span>${p.said!=null&&(p.ok!==null||p.skip)?esc(p.said):''} ${detail(p)}</span><span class="gain">${p.ok===true?`+${p.gain}${p.double?' ✌️':''}${p.lone?' 🦄':''}`:p.gain<0?p.gain:''}${p.stolen?` 🥷 -${p.stolen}`:''}</span><span class="pts">${p.score}</span></div>`;
   const group=(title,ok)=>{const rows=list.map((p,i)=>(p.ok===true?true:p.ok===false?false:null)===ok?row(p,i):'').filter(Boolean);return rows.length?`<h3>${title} (${rows.length})</h3>${rows.join('')}`:''};
-  return`<div class="res"><div class="answer">✔ Goede antwoord: ${esc(solution())}</div>${group('✅ Goed',true)}${group('❌ Fout',false)}${group('👀 Kijkt mee',null)}</div>`;
+  return`<div class="res"><div class="answer">✔ Goede antwoord: ${esc(solution())}</div>${group('✅ Goed',true)}${group('❌ Fout',false)}${group('⏭ Overgeslagen of kijkt mee',null)}</div>`;
  }
  function view(){
-  if(phase=='lobby')return`${LOGO}<div class="row"><span class="badge hot">${MODES[opt.mode]}</span></div><div class="two"><section class="card"><h2>📱 Scan en doe mee</h2><div id="qr"></div><div class="code">${code}</div>${sound?'':'<button class="pink big" id="sound">🔊 Zet eerst het geluid aan</button>'}</section>
+  if(phase=='lobby')return`${LOGO}<div class="row"><span class="badge hot">${MODES[opt.mode]}</span> <span class="badge">${esc(setName())}</span></div><div class="two"><section class="card"><h2>📱 Scan en doe mee</h2><div id="qr"></div><div class="code">${code}</div>${sound?'':'<button class="pink big" id="sound">🔊 Zet eerst het geluid aan</button>'}</section>
    <section class="card"><h2>Spelers (${all().filter(online).length})</h2>${P.size?`<div class="tiles">${all().map(tile).join('')}</div>${teamBoard()}<p>👑 ${boss()?esc(boss().name):'De host'} start het spel op de telefoon.</p>`:'<h1>👋</h1><p>Wie als eerste scant, is de host.</p>'}</section></div>`;
   if(phase=='wheel')return`${head()}<h1>🎡 Rad van fortuin</h1><div class="pointer">▼</div><div class="wheel" id="wheel" style="background:conic-gradient(${WHEEL.map((w,i)=>`${COL[i%5]} ${i*45}deg ${(i+1)*45}deg`).join()})">${WHEEL.map((w,i)=>`<span style="--a:${i*45+22.5}deg">${w[0]}</span>`).join('')}</div><h2 id="prize" style="visibility:hidden">${bonus.text}</h2>`;
   if(phase=='pause')return`${head()}<h1>⏸️ Kamer ${code} is terug</h1><p>De scores zijn bewaard. Telefoons verbinden vanzelf opnieuw.</p>${sound?'':'<button class="pink big" id="sound">🔊 Zet eerst het geluid aan</button>'}<div class="tiles">${all().map(tile).join('')}</div><p>👑 De host drukt op de telefoon op “Verder spelen”.</p>`;
@@ -1131,7 +1169,7 @@ function makeRound(){
     <h3>${n} van ${play_.length} ${n==1?'heeft':'hebben'} geantwoord</h3>${missing().length?`<p>⏳ Nog invullen: ${names(missing())}</p>`:'<h2>✅ Iedereen heeft ingevuld!</h2>'}<div class="tiles">${play_.map(tile).join('')}</div>`;
   }
   if(phase=='judge')return`${head()}<h1>🧐 De host kijkt na…</h1><h2>${esc(song.a)}: ${esc(song.t)} (${song.y})</h2>${all().filter(inRound).map(p=>`<div class="line"><span>${p.ava}</span><span class="name">${esc(p.name)}</span><span>${esc(p.said||'')}</span><span>${p.ok?'✅':'❌'}</span></div>`).join('')}`;
-  if(phase=='reveal')return`${head()}${flash?`<h2>${esc(flash)}</h2>`:''}${song.url&&(opt.clip==0||opt.clip>30)?`<p class="badge">⚠️ Alleen een fragment van 30 sec: ${spOn()?'Spotify speelde dit nummer niet. '+esc(spMsg):'Spotify is niet gekoppeld.'}</p>`:''}${tidbit()?`<div class="row"><span class="badge hot">📊 ${esc(tidbit())}</span></div>`:''}<div class="two"><section>${song.art?`<img class="art" src="${esc(song.art)}" alt="Albumhoes">`:'<h1>💿</h1>'}<div class="year">${song.y}</div><h2>${esc(song.t)}</h2><h3>${esc(song.a)}</h3></section>
+  if(phase=='reveal')return`${head()}${flash?`<h2>${esc(flash)}</h2>`:''}${song.url&&(opt.clip==0||opt.clip>30)?`<p class="badge">⚠️ Alleen een fragment van 30 sec: ${spOn()?'Spotify speelde dit nummer niet. '+esc(spMsg):'Spotify is niet gekoppeld.'}</p>`:''}${dare()?`<h2>🎉 ${esc(dare())}</h2>`:''}${tidbit()?`<div class="row"><span class="badge hot">📊 ${esc(tidbit())}</span></div>`:''}<div class="two"><section>${song.art?`<img class="art" src="${esc(song.art)}" alt="Albumhoes">`:'<h1>💿</h1>'}<div class="year">${song.y}</div><h2>${esc(song.t)}</h2><h3>${esc(song.a)}</h3></section>
     <section>${results()}${teamBoard()}
     <p class="muted">${missing().length?`⏳ Nog een vakje kiezen: ${names(missing())}<br>`:''}${choosing()?'🎉 De host kiest: doorgaan of stoppen.':nextAt?'Volgende ronde over <span id="auto"></span>':'De host gaat verder.'}</p></section></div>`;
   // einde
@@ -1142,6 +1180,7 @@ function makeRound(){
   const title=opt.mode=='bingo'&&winners.length?'BINGO voor '+winners.map(p=>p.name+(opt.teams?' (team '+TEAMS[p.team][0]+')':'')).join(' en '):(top[0]?(()=>{const tie=top.filter(x=>x.score===top[0].score&&(opt.mode!='afval'||x.lives===top[0].lives)&&(opt.mode!='tijd'||!x.tl||x.tl.length===top[0].tl.length));return tie.length>1?'Gelijkspel: '+tie.map(x=>x.name).join(' en ')+'!':top[0].name+' wint!'})():'Niemand wint!');
   return`${LOGO}<h1>🏆 ${esc(title)}</h1><div class="podium">${[1,0,2].filter(i=>top[i]).map(i=>`<div class="step" style="height:${[12,9,7.5][i]}em;background:${['#ffe14d','#d9d6ef','#ffae70'][i]};animation-delay:${[1.4,.8,.2][i]}s"><b>${top[i].ava}</b>${esc(top[i].name)}<br>${top[i].score}</div>`).join('')}</div>
    <div class="tiles">${awards().map(a=>`<div class="tile"><b>${a[0]}</b>${a[1]}<div>${a[2].ava} ${esc(a[2].name)}</div><div class="muted">${a[3]}</div></div>`).join('')}</div>
+   ${opt.missions?all().filter(p=>p.misDone).map(p=>`<p>🕵️ ${p.ava} ${esc(p.name)} haalde de geheime opdracht: ${esc(MISSIONS[p.mis][0])}</p>`).join(''):''}
    ${songFacts().map(f=>`<p>${esc(f)}</p>`).join('')}
    <div class="card" style="max-width:48em;margin:12px auto">${list.map((p,i)=>line(p,i,`<span class="muted">${p.good}/${p.total} goed</span>`)).join('')}</div><p>De host kan meteen een nieuw potje starten. 🔁</p>`;
  }
@@ -1270,7 +1309,7 @@ function player(){
   if(s.hint)h+=`<p class="badge hot">💡 ${esc(s.hint)}</p>`;
   if(s.jok){
    const b=(j,label,active)=>active?`<button class="alt on" disabled>${label} ✔</button>`:s.jok[j]?`<button class="alt" data-j="${j}">${label} (${s.jok[j]})</button>`:'';
-   h+=`<div class="row">${b('hint','💡 Hint',s.hint)}${b('double','✌️ Dubbel',s.double)}${b('twice','❤️ 2e kans',s.twice||armed)}${s.canSteal?b('steal','🥷 Steel',s.steal):''}</div>`;
+   h+=`<div class="row">${b('hint','💡 Hint',s.hint)}${b('double','✌️ Dubbel',s.double)}${b('twice','❤️ 2e kans',s.twice||armed)}${s.canSteal?b('steal','🥷 Steel',s.steal):''}${s.jok.skip&&s.ans===null?`<button class="alt" data-j="skip">⏭ Overslaan (${s.jok.skip})</button>`:''}</div>`;
    if(stealing&&!s.steal)h+=`<div class="card"><p>Van wie wil je 100 punten stelen als je goed zit?</p>${s.targets.map(t=>`<button class="pink" data-t="${esc(t[0])}">${esc(t[1])}</button>`).join('')}</div>`;
   }
   const two=s.twice||armed;
@@ -1281,7 +1320,7 @@ function player(){
   return h;
  }
  function result(){
-  let h=s.ok===true?`<h1>${s.need?'Goed! Kies een vakje 👇':'Goed! 🎉'}</h1><h2>+${s.gain}${s.lone?' 🦄 als enige goed!':''}</h2>`:s.ok===false?`<h1>Helaas 🙈</h1>${s.gain<0?`<h2>${s.gain}</h2>`:''}${s.lives===0?'<h2>💀 Je bent af</h2>':''}`:'<h1>👀</h1>';
+  let h=s.skip?'<h1>⏭ Overgeslagen</h1>':s.ok===true?`<h1>${s.need?'Goed! Kies een vakje 👇':'Goed! 🎉'}</h1><h2>+${s.gain}${s.lone?' 🦄 als enige goed!':''}</h2>`:s.ok===false?`<h1>Helaas 🙈</h1>${s.gain<0?`<h2>${s.gain}</h2>`:''}${s.lives===0?'<h2>💀 Je bent af</h2>':''}`:'<h1>👀</h1>';
   if(s.stolen)h+=`<p>🥷 Er is ${s.stolen} punten van je gestolen!</p>`;
   if(s.song)h+=`<div class="card">${s.song.art?`<img class="art" style="width:min(44vw,180px)" src="${esc(s.song.art)}" alt="Albumhoes">`:''}<h2>${s.song.y}</h2><p><b>${esc(s.song.t)}</b><br>${esc(s.song.a)}</p></div>`;
   return h;
@@ -1316,11 +1355,17 @@ function player(){
     h+=`<label>🟢 Spotify speelt af op<select id="spdev"><option value="">Niet gebruiken (fragmenten)</option>${list.map(d=>`<option value="${esc(d.id)}" ${d.id===c.sp.dev?'selected':''}>${esc(d.name)}</option>`).join('')}</select></label><div>${btn('sprefresh','🔄 Zoek apparaten','alt')}${btn('spoff','Ontkoppel','alt')}</div>`;
    }
   }
+  if(lob){
+   const chosen=String(o.set).split(',');
+   h+=`<h3>🎮 Kies een spel</h3><div class="menu">${Object.entries(MODES).map(([k,v])=>`<button class="${o.mode==k?'pink on':'alt'}" data-mode="${k}"><b>${v}</b><small>${ABOUT[k]}</small></button>`).join('')}</div>
+   <h3>🎵 Muziek (kies er zoveel je wilt)</h3><div class="menu music">${c.sets.map(([k,v])=>`<button class="${chosen.includes(k)?'pink on':'alt'}" data-set="${esc(k)}">${esc(v)}</button>`).join('')}</div>`;
+  }
   h+=`<details ${(lob?openLobby:openGame)?'open':''} id="set"><summary>⚙️ Instellingen</summary><div class="fields">`;
-  if(lob)h+=select('mode','Spel',Object.entries(MODES))+select('set','Muziek',c.sets)+select('level','Moeilijkheid',Object.entries(LEVEL).map(([k,v])=>[k,v.name]))+select('teams','Teams',[[0,'Ieder voor zich'],[2,'2 teams'],[3,'3 teams'],[4,'4 teams']])+(o.mode=='bingo'?select('goal','Bingo bij',[[1,'1 rij'],[2,'2 rijen'],[0,'Volle kaart']]):'')+(o.mode=='duel'?select('duelA','Duellist 1',yes)+select('duelB','Duellist 2',yes):'');
+  if(lob)h+=select('level','Moeilijkheid',Object.entries(LEVEL).map(([k,v])=>[k,v.name]))+select('teams','Teams',[[0,'Ieder voor zich'],[2,'2 teams'],[3,'3 teams'],[4,'4 teams']])+(o.mode=='bingo'?select('goal','Bingo bij',[[1,'1 rij'],[2,'2 rijen'],[0,'Volle kaart']]):'')+(o.mode=='duel'?select('duelA','Duellist 1',yes)+select('duelB','Duellist 2',yes):'');
   if(o.mode!='bingo'&&o.mode!='afval')h+=select('rounds','Aantal rondes',[[5,5],[10,10],[15,15],[20,20],[30,30],[0,'Onbeperkt']]);
+  h+=select('time','Antwoordtijd',[[0,'Geen limiet'],[15,'15 sec'],[30,'30 sec'],[45,'45 sec'],[60,'60 sec']])+select('points','Puntensysteem',[['klassiek','Klassiek (met streakbonus)'],['simpel','Simpel: elk goed antwoord 100'],['snel','Snelheid telt mee']]);
   h+=select('clip','Speelduur (boven 30 sec alleen met Spotify)',[[5,'5 sec'],[10,'10 sec'],[20,'20 sec'],[30,'30 sec'],[60,'60 sec'],[0,'Heel nummer']])+select('next','Volgende ronde',[['manual','Handmatig'],['auto','Automatisch']])+'</div>';
-  h+=check('jokers','Jokers')+check('steal','🥷 Punten stelen toestaan')+(!['bingo','afval','gok'].includes(o.mode)?check('wheel','🎡 Rad van fortuin elke 5e ronde')+check('finale','🏆 Finale met dubbele punten'):'')+check('auto','Automatisch goedkeuren (je kunt altijd nog aanpassen)')+check('sfx','Geluidseffecten');
+  h+=check('jokers','Jokers')+check('steal','🥷 Punten stelen toestaan')+(!['bingo','afval','gok'].includes(o.mode)?check('wheel','🎡 Rad van fortuin elke 5e ronde')+check('finale','🏆 Finale met dubbele punten'):'')+check('auto','Automatisch goedkeuren (je kunt altijd nog aanpassen)')+check('missions','🤫 Geheime opdrachten')+check('dares','🎉 Party-opdrachten')+check('sfx','Geluidseffecten');
   if(lob)h+='<label class="upload">💚 Eigen Spotify-playlist<br><span class="muted">CSV-bestand van exportify.net</span><br><input type="file" id="h_csv" accept=".csv"></label>';
   h+=`<h3>Spelers</h3>${c.players.map(p=>`<div class="line"><span>${p.ava}</span><span class="name">${esc(p.name)}${p.on?'':' 📵'}</span>${o.teams?`<button data-team="${esc(p.id)}" style="background:${TEAMS[p.team][1]}">${TEAMS[p.team][0]}</button>`:''}${p.id==s.me?'':`<button class="alt" data-kick="${esc(p.id)}" aria-label="Verwijder ${esc(p.name)}">✖</button>`}</div>`).join('')}`;
   if(!lob&&s.phase!='end')h+=btn('lobby','⏹ Stop dit spel','alt');
@@ -1341,11 +1386,12 @@ function player(){
   if(s.phase=='wheel')h+='<h1>🎡</h1><h2>Kijk naar het rad!</h2>';
   if(s.phase=='load')h+='<h2>🎧 Daar komt de volgende plaat…</h2>';
   if(s.phase=='fail')h+='<h2>😬 Even geen muziek…</h2>';
-  if(s.phase=='guess')h+=question();
+  if(s.phase=='guess')h+=s.skip?'<h2>⏭ Je slaat dit nummer over</h2>':question();
   if(s.phase=='bet')h+=s.playing?`<h2>🎰 ${s.q.icon} ${s.q.label}</h2><p>Hoeveel zet je in?</p><div class="col">${s.bets.map(v=>`<button class="${s.bet==v?'pink on':''}" data-bet="${v}">${s.bet==v?'✔ ':''}${v==Math.max(50,s.score)&&v>50?'Alles ('+v+')':v}</button>`).join('')}</div>`:'<p>Je doet vanaf de volgende ronde mee.</p>';
   if(s.phase=='judge')h+='<h2>🧐 De host kijkt na…</h2>';
-  if(s.phase=='reveal')h+=(s.tidbit?`<p class="badge hot">📊 ${esc(s.tidbit)}</p>`:'')+result();
+  if(s.phase=='reveal')h+=(s.dare?`<div class="card"><h2>🎉 ${esc(s.dare)}</h2></div>`:'')+(s.tidbit?`<p class="badge hot">📊 ${esc(s.tidbit)}</p>`:'')+result();
   if(s.phase=='end')h+=`<h1>${s.won?'🏆 Gewonnen!':['🥇','🥈','🥉'][s.rank-1]||'🎶'}</h1><h2>Plek ${s.rank} met ${s.score} punten</h2>${s.awards.map(a=>`<p class="badge hot">${esc(a)}</p>`).join('')}${s.mine.length?`<div class="card"><h3>📊 Jouw cijfers</h3>${s.mine.map(m=>`<p>${esc(m)}</p>`).join('')}</div>`:''}`;
+  if(s.mission&&s.phase!='end')h+=`<p class="badge${s.mission[1]?' hot':''}">🤫 Geheime opdracht: ${esc(s.mission[0])}${s.mission[1]?' ✔ +150':''}</p>`;
   // De bingokaart is tijdens het raden verborgen
   if(s.card&&s.phase!='guess')h+=`${s.need?`<button class="pink big" id="okmark" ${sel===null?'disabled':''}>${sel===null?'Kies een vakje':'✔ Bevestig vakje'}</button>`:''}<div style="--s:min(16vw,70px);margin:12px 0">${grid(s.card,s.need?s.cat:null,'',sel)}</div>`;
   else if(!s.card&&s.mode=='tijd'&&s.phase!='guess')h+=`<div class="row">${s.tl.map(t=>`<span class="chip">${t}</span>`).join('')}</div>`;
@@ -1363,6 +1409,12 @@ function player(){
   const each=(sel,fn)=>app.querySelectorAll(sel).forEach(fn);
   if($('leave'))$('leave').onclick=()=>{if(window.confirm('Kamer verlaten?'))quit()};
   each('[data-e]',b=>b.onclick=()=>send({t:'react',e:b.dataset.e}));
+  each('[data-mode]',b=>b.onclick=()=>cmd('set',{k:'mode',v:b.dataset.mode}));
+  each('[data-set]',b=>b.onclick=()=>{
+   const id=b.dataset.set,now=String(s.ctl.opt.set).split(',');
+   let v=[id];
+   if(id!='alles'&&id!='eigen'){const rest=now.filter(x=>x!='alles'&&x!='eigen');v=rest.includes(id)?rest.filter(x=>x!=id):[...rest,id]}
+   cmd('set',{k:'set',v:v.join(',')||'alles'})});
   each('[data-bet]',b=>b.onclick=()=>send({t:'bet',r:s.r,v:+b.dataset.bet}));
   each('[data-j]',b=>b.onclick=()=>{const j=b.dataset.j;if(j=='twice'){armed=true;joker('twice');draw()}else if(j=='steal'){stealing=!stealing;draw()}else joker(j)});
   each('[data-t]',b=>b.onclick=()=>{stealing=false;joker('steal',{target:b.dataset.t})});
